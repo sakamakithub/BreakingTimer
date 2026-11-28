@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="description" content="今日から反省書ともおさらば！年数枚の反省書を書いた坂巻が開発した休憩タイマーPro">
+    <meta name="keywords" content="休憩不足はダメ、絶対！">
+    <title>休憩タイマー Pro</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@400;700&display=swap" rel="stylesheet">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="休憩タイマーPro">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="style.css">
+    <!-- OneSignal Init -->
+    <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+    <script>
+        window.OneSignalDeferred = window.OneSignalDeferred || [];
+        OneSignalDeferred.push(async function (OneSignal) {
+            await OneSignal.init({
+                appId: "c772b85b-cc1f-4933-a3ac-3b95bb4474e2",
+                promptOptions: {
+                    slidedown: {
+                        prompts: [{
+                            type: "push",
+                            autoPrompt: true,
+                            text: {
+                                actionMessage: "セットした時間の終了をバックグラウンドで通知するために、許可をお願いします。",
+                                acceptButton: "許可する",
+                                cancelButton: "後で"
+                            }
+                        }]
+                    }
+                }
+            });
+        });
+    </script>
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- タイマーメイン画面 -->
+        <main class="timer-card" id="timer-view">
+            <header>
+                <div class="header-title-row">
+                    <h1 id="app-title">休憩タイマー<span class="pro-badge">PRO</span></h1>
+                </div>
+                <div class="header-btn-row">
+                    <button id="btn-history-view" class="guide-trigger">
+                        📊 過去のデータ
+                    </button>
+                    <button id="btn-guide" class="guide-trigger">
+                        <span>📖</span> 説明書
+                    </button>
+                </div>
+                <div class="marquee-wrapper">
+                    <div class="sub-marquee-track">
+                        <span>今日から反省書ともおさらば！休憩不足（59分）で毎年数枚の反省書を書いた男が開発した休憩タイマーPro</span>
+                    </div>
+                </div>
+                <p class="subtitle" id="current-date">--/-- (--) --:--</p>
+            </header>
+
+            <div class="stats-grid">
+                <div class="stat-item timer-setting-item" id="timer-box">
+                    <span class="stat-label" id="timer-label">時間設定</span>
+                    <div class="stat-value" id="current-timer">00:00</div>
+                    <div id="timer-input-wrapper" class="timer-input-wrapper" style="display: none;">
+                        <input type="number" id="input-custom-minutes" class="input-custom-minutes" min="1" max="300"
+                            placeholder="分">
+                        <button id="btn-confirm-minutes" class="btn-confirm-minutes">OK</button>
+                    </div>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">本日の合計</span>
+                    <div class="stat-value"><span id="total-minutes">0</span><span class="stat-unit">分</span></div>
+                </div>
+            </div>
+
+            <div class="preset-container">
+                <p class="stat-label" style="text-align: center; margin-bottom: 0.5rem;">タイマーセット</p>
+                <div class="preset-grid">
+                    <button class="btn-preset" data-minutes="15">15分</button>
+                    <button class="btn-preset" data-minutes="30">30分</button>
+                    <button class="btn-preset" data-minutes="45">45分</button>
+                    <button class="btn-preset" data-minutes="60">60分</button>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button id="btn-start" class="btn btn-start">
+                    ▶ 開始
+                </button>
+                <button id="btn-end" class="btn btn-end" disabled>
+                    ■ 終了
+                </button>
+            </div>
+
+            <div class="history-section">
+                <h3 class="stat-label">本日の休憩履歴</h3>
+                <div id="log-list" class="log-list">
+                    <!-- JavaScriptで動的に生成 -->
+                </div>
+            </div>
+
+
+            <footer>
+                <p id="last-action" class="subtitle">前回の操作: なし</p>
+                <button id="btn-reset" class="btn-reset-large">
+                    本日分のリセット
+                </button>
+            </footer>
+            <p class="credits">Presented by サカつくシステムズ</p>
+            <p class="version-label">Ver.2.04.15</p>
+        </main>
+
+        <!-- 履歴データ確認画面 -->
+        <main class="timer-card" id="history-view" style="display: none;">
+            <header>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                    <h1>休憩データ確認</h1>
+                    <button id="btn-back-to-timer" class="guide-trigger">
+                        ← 戻る
+                    </button>
+                </div>
+                <p class="subtitle" style="font-size: 1.15rem;">日付を選択して休憩履歴を確認</p>
+            </header>
+
+            <div class="date-select-container">
+                <label for="history-date-picker" class="stat-label"
+                    style="display: block; margin-bottom: 0.5rem;">日付を選択</label>
+                <input type="date" id="history-date-picker" class="history-date-input">
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-item" style="grid-column: 1 / -1;">
+                    <span class="stat-label">選択日の合計休憩</span>
+                    <div class="stat-value"><span id="history-total-minutes">0</span><span class="stat-unit">分</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="history-section" style="margin-top: 0; border-top: none; padding-top: 0;">
+                <h3 class="stat-label">選択日の休憩履歴</h3>
+                <div id="history-log-list" class="log-list">
+                    <!-- JavaScriptで動的に生成 -->
+                </div>
+            </div>
+
+            <!-- 履歴削除ボタン群 -->
+            <div class="history-action-buttons">
+                <button id="btn-delete-selected-day" class="btn-delete-action">
+                    休憩データを削除
+                </button>
+                <button id="btn-delete-all-history" class="btn-delete-action btn-delete-all">
+                    全履歴を削除
+                </button>
+            </div>
+
+            <!-- 削除操作の記録（削除ログ） -->
+            <div class="audit-section">
+                <h3 class="stat-label" style="margin-bottom: 0.4rem;">📋 削除操作の記録</h3>
+                <div id="audit-log-list" class="audit-log-list">
+                    <!-- JavaScriptで動的に生成 -->
+                </div>
+            </div>
+
+            <p class="credits">Presented by サカつくシステムズ</p>
+            <p class="version-label">Ver.2.04.15</p>
+        </main>
+    </div>
+
+    <!-- 説明書モーダル -->
+    <div id="guide-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header" style="display: flex; align-items: center; justify-content: space-between;">
+                <h2>休憩タイマーの使い方</h2>
+                <div style="display: flex; align-items: center; gap: 0.6rem;">
+                    <button id="btn-toggle-rougan" class="btn-rougan" title="文字サイズを拡大">☹️ 老眼</button>
+                    <button id="btn-close-modal" class="btn-close">&times;</button>
+                </div>
+            </div>
+            <div class="modal-body">
+                <section>
+                    <h3>基本操作</h3>
+                    <ul>
+                        <li><strong>開始・終了:</strong> 休憩を始めるときに「▶ 開始」、終わったら「■
+                            終了」を押してください。秒単位で正確に記録・蓄積されます。<br>※ターミナル打刻前に開始を押して、打刻後に終了を押すと59分トラップに引っかかりにくくなります。</li>
+                        <li><strong>自動保存:</strong> 日付が変わると前日の休憩データは自動的に端末内に保存されます。</li>
+                    </ul>
+                </section>
+                <section>
+                    <h3>タイマーセット（時間設定）</h3>
+                    <ul>
+                        <li><strong>ワンタップ設定:</strong> 「15分」「30分」「45分」「60分」ボタンで素早く時間を予約できます。</li>
+                        <li><strong>自由な分数入力:</strong> 「時間設定」枠（00:00）を直接タップすると、<strong>1分単位で好きな時間（例:
+                                35分など）を数字入力</strong>してセットできます。</li>
+                        <li>セット時間を過ぎると「＋」表示に切り替わり、超過時間をカウントします。</li>
+                    </ul>
+                </section>
+                <section>
+                    <h3>過去データの確認（履歴画面）</h3>
+                    <ul>
+                        <li>右上の「<strong>📊 過去のデータ</strong>」ボタンから履歴画面へ切り替わります。</li>
+                        <li>カレンダーで日付を選ぶと、その日の合計休憩時間や休憩一覧（開始‐終了）を確認できます。</li>
+                        <li
+                            style="margin-top: 0.4rem; list-style: none; padding-left: 0; font-size: 0.85rem; color: var(--text-muted); line-height: 1.4;">
+                            ※ターミナル打刻が漏れたときに言い訳できます。（このシステムではデータは消せても時刻の改ざんはできないため）
+                        </li>
+                    </ul>
+                </section>
+                <section>
+                    <h3>60分ピッタリ時の⚠️警告⚠️</h3>
+                    <ul>
+                        <li>当日の合計休憩時間が<strong>60分0秒〜60分59秒</strong>の状態で終了した場合、ターミナルの時計との秒差による休憩不足を防ぐための警告アラートが表示されます。
+                        </li>
+                    </ul>
+                </section>
+                <section>
+                    <h3>隠し機能（ダークモード）</h3>
+                    <ul>
+                        <li>最下部の「<strong>Presented by サカつくシステムズ</strong>」をタップすると、目に優しいダークモードに切り替わります（端末に記憶されます）。</li>
+                    </ul>
+                </section>
+                <section
+                    style="background: rgba(59, 130, 246, 0.05); padding: 1.5rem; border-radius: 12px; margin-top: 2rem; border: 2px dashed rgba(59, 130, 246, 0.3);">
+                    <h3 style="color: var(--primary); margin-bottom: 1rem;">💡 TIPS：通知を受け取るには？</h3>
+                    <p style="margin-bottom: 0.8rem; font-size: 0.95rem; color: var(--text-main);">
+                        バックグラウンド状態でも通知（5分前・終了時）を受け取るためには、以下の手順が必須です！おすすめ！
+                    </p>
+                    <ol
+                        style="padding-left: 1.5rem; margin-bottom: 1.5rem; color: var(--text-main); font-size: 0.95rem;">
+                        <li style="margin-bottom: 0.8rem;">
+                            <strong>ホーム画面に追加する</strong><br>
+                            Safari等で画面下にある「共有ボタン（□から↑）」を押し、「<strong>ホーム画面に追加</strong>」を選択してください。
+                        </li>
+                        <li style="margin-bottom: 0.8rem;">
+                            <strong>ホーム画面から起動する</strong><br>
+                            追加されたホーム画面のアイコンから、アプリとして開き直します。
+                        </li>
+                        <li style="margin-bottom: 0.8rem;">
+                            <strong>通知を許可する</strong><br>
+                            以下のテストボタンを押した直後に、画面下からせり上がってくる<strong>「SUBSCRIBE」というボタン</strong>を押してください。<br>その後、iPhone本体の確認画面で「許可」を選択します。
+                        </li>
+                    </ol>
+                    <div style="text-align: center; margin: 1.2rem 0;">
+                        <button id="btn-open-android-guide" class="btn-android-trigger">
+                            🤖ワタシAndroidデスケド？
+                        </button>
+                    </div>
+                    <div style="text-align: center; margin-top: 1rem; margin-bottom: 1.5rem;">
+                        <button id="btn-test-notification" class="btn-test-notification">
+                            🔔 通知テスト実施
+                        </button>
+                    </div>
+                    <div
+                        style="background: rgba(239, 68, 68, 0.1); padding: 1rem; border-radius: 8px; border-left: 4px solid var(--danger);">
+                        <strong style="color: var(--danger); font-size: 0.95rem;">※失敗した場合</strong>
+                        <p style="font-size: 0.85rem; margin-top: 0.3rem; color: var(--text-main); line-height: 1.5;">
+                            一度ホーム画面のアイコンを長押しして「ブックマークを削除」し、手順1からやり直してみてください。それでもダメなら<strong>さかまき</strong>までご報告を！
+                        </p>
+                    </div>
+                </section>
+
+                <!-- 開発秘話 -->
+                <div class="dev-story-container">
+                    <details class="dev-story-details">
+                        <summary class="dev-story-summary">📖 開発秘話</summary>
+                        <div class="dev-story-content">
+                            <p>
+                                休憩中に電話で呼び出されてタイムカード切って現場に戻って対応して休憩戻って「あれ？さっき何分休憩したっけ？あと10分くらい取れば大丈夫っしょ！」と高をくくって翌日出勤してみたら休憩時間55分。翌週は自分の時計と勤怠ターミナルの時計がズレてて59分…そんなこんなで翌月に反省書を求められるルーチンワーク。休憩不足なのに打刻したかを証明できないとか言われる始末。打ってんだっての。
+                            </p>
+                            <p>
+                                最初は自分だけかとも思ったけど結構みんな休憩不足とか取得時間がわからなくてちょっと長く休憩とったとか結構苦労してる！ターミナルでその日の勤怠を確認できない会社が悪いのに！クソが！！
+                            </p>
+                            <p>
+                                これをなんとかしようと思ってアプリの開発に着手しました。<br>
+                                我々に必要な機能は思いつく限り詰め込みました。企画・開発にかなり時間費やしてます。個人で依頼されて作成した場合の見積額は30〜50万円で請け負うラインです。<br>
+                                これで1枚でも提出される反省書が減ればいいなと思っています。
+                            </p>
+                            <p class="dev-story-author">さかまき</p>
+                        </div>
+                    </details>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Android版インストール手順モーダル（モーダル on モーダル） -->
+    <div id="android-guide-modal" class="modal-overlay modal-on-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>🤖 Android用インストール手順</h2>
+                <button id="btn-close-android-guide" class="btn-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p style="font-size: 1rem; color: var(--text-main); margin-bottom: 1.2rem; line-height: 1.6;">
+                    Androidでもホーム画面に追加してアプリ化することで、バックグラウンドでの通知やスムーズなタイマー操作が可能になります！
+                </p>
+                <ol
+                    style="padding-left: 1.5rem; margin-bottom: 1.5rem; color: var(--text-main); font-size: 0.95rem; line-height: 1.6;">
+                    <li style="margin-bottom: 0.8rem;">
+                        <strong>Chromeなどのブラウザで開く</strong><br>
+                        普段お使いのGoogle Chromeや標準ブラウザでこのページを開きます。
+                    </li>
+                    <li style="margin-bottom: 0.8rem;">
+                        <strong>アプリをインストールする</strong><br>
+                        画面右上のメニュー「<strong>︙</strong>」をタップし、「<strong>アプリをインストール</strong>」（または「<strong>ホーム画面に追加</strong>」）を選択してください。<br>
+                        <small style="color: #64748b;">※画面下部に「ホーム画面に追加」のバナーが出ている場合は、それをタップしてもOKです。</small>
+                    </li>
+                    <li style="margin-bottom: 0.8rem;">
+                        <strong>ホーム画面から起動する</strong><br>
+                        ホーム画面に追加された「休憩タイマーPro」のアイコンからアプリを開き直します。
+                    </li>
+                    <li style="margin-bottom: 0.8rem;">
+                        <strong>通知を許可する</strong><br>
+                        アプリ起動後、通知テストを行って通知権限を「許可」してください。<br>
+                        <small style="color: #64748b;">※通知が届かない場合は、端末の「設定 ＞ アプリ ＞ 休憩タイマー ＞
+                            通知」がONになっているか確認してください。</small>
+                    </li>
+                </ol>
+                <div style="margin-top: 1.5rem;">
+                    <button id="btn-back-from-android-guide" class="btn"
+                        style="width: 100%; background: #64748b; color: white; font-size: 1.15rem; padding: 0.8rem;">
+                        説明書に戻る
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 60分警告モーダル -->
+    <div id="warning-modal" class="modal-overlay">
+        <div class="modal-content warning-modal-content">
+            <div class="modal-header" style="justify-content: center;">
+                <h2 style="color: #ef4444; font-size: 1.6rem; text-align: center;">⚠️警告⚠️</h2>
+            </div>
+            <div class="modal-body" style="text-align: center; padding: 0.5rem 0 1rem 0;">
+                <p
+                    style="font-size: 1.3rem; font-weight: 700; line-height: 1.6; color: var(--text-main); margin-bottom: 1.5rem;">
+                    合計時間が60分ピッタリです、ターミナルの時計との誤差により休憩不足になる可能性があります。ご注意ください。
+                </p>
+                <button id="btn-close-warning" class="btn btn-start"
+                    style="width: 100%; font-size: 1.3rem; padding: 0.9rem;">
+                    確認しました
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 削除確認モーダル -->
+    <div id="confirm-delete-modal" class="modal-overlay">
+        <div class="modal-content warning-modal-content">
+            <div class="modal-header" style="justify-content: center;">
+                <h2 id="confirm-delete-title" style="color: #ef4444; font-size: 1.5rem; text-align: center;">⚠️削除の確認⚠️
+                </h2>
+            </div>
+            <div class="modal-body" style="text-align: center; padding: 0.5rem 0 1rem 0;">
+                <p id="confirm-delete-message"
+                    style="font-size: 1.25rem; font-weight: 700; line-height: 1.6; color: var(--text-main); margin-bottom: 1.5rem;">
+                    履歴を削除しますか？この操作は取り消せません。
+                </p>
+                <div style="display: flex; gap: 0.8rem;">
+                    <button id="btn-cancel-delete" class="btn"
+                        style="background: #94a3b8; color: white; font-size: 1.15rem; padding: 0.8rem;">
+                        キャンセル
+                    </button>
+                    <button id="btn-execute-delete" class="btn btn-end" style="font-size: 1.15rem; padding: 0.8rem;">
+                        削除する
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 当日の押し間違い修正モーダル -->
+    <div id="edit-log-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>押し間違いの修正</h2>
+                <button id="btn-close-edit-log" class="btn-close">&times;</button>
+            </div>
+            <div class="modal-body" style="text-align: center; padding: 0.5rem 0 1rem 0;">
+                <p style="font-size: 1.2rem; font-weight: 700; margin-bottom: 0.8rem; color: var(--text-main);">
+                    押し間違いを修正しますか？
+                </p>
+                <div id="edit-log-target-text" class="edit-log-badge">
+                    --:-- - --:-- (0分)
+                </div>
+                <div style="display: flex; gap: 0.8rem;">
+                    <button id="btn-cancel-edit-log" class="btn"
+                        style="background: #94a3b8; color: white; font-size: 1.15rem; padding: 0.8rem;">
+                        戻る
+                    </button>
+                    <button id="btn-delete-single-log" class="btn btn-end" style="font-size: 1.15rem; padding: 0.8rem;">
+                        この履歴を削除
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 反省書回避成功！祝賀オーバーレイ -->
+    <div id="avoid-warning-overlay" class="modal-overlay avoid-overlay">
+        <div class="modal-content avoid-modal-content">
+            <div class="avoid-banner">🎉 反省書回避成功！ 🎉</div>
+            <div class="modal-body" style="text-align: center; padding: 1rem 0;">
+                <p
+                    style="font-size: 1.6rem; font-weight: 800; color: #10b981; margin-bottom: 0.8rem; line-height: 1.4;">
+                    本日の休憩時間が<br>1時間を突破しました！
+                </p>
+                <p style="font-size: 1.15rem; font-weight: 600; color: var(--text-main); margin-bottom: 2rem;
+                    line-height: 1.6; word-break: keep-all;">
+                    休憩時間が<br>反省書提出ラインを超えました！<br>ちゃんと打刻していればね・・・
+                </p>
+                <button id="btn-close-avoid-overlay" class="btn btn-start"
+                    style="width: 100%; font-size: 1.4rem; padding: 1rem;">
+                    ヨシ！作業に戻る
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 開発者・チェックモード パスワード認証モーダル -->
+    <div id="dev-auth-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>🛠 デバッグモード</h2>
+                <button id="btn-close-dev-auth" class="btn-close">&times;</button>
+            </div>
+            <div class="modal-body" style="text-align: center; padding: 0.5rem 0 1rem 0;">
+                <p
+                    style="font-size: 1.05rem; font-weight: 600; margin-bottom: 1rem; color: var(--text-main); line-height: 1.5;">
+                    開発者用の機能です<br>パスワードを入力してください。<br>
+                    <small
+                        style="color: #64748b; font-size: 0.85rem; display: block; line-height: 1.4; margin-top: 0.3rem;">（間違えて開いた場合は<br>戻るボタンを押してください）</small>
+                </p>
+                <input type="password" id="dev-password-input" class="dev-password-input" placeholder="パスワードを入力"
+                    inputmode="numeric">
+                <p id="dev-auth-error"
+                    style="color: #ef4444; font-size: 0.95rem; font-weight: 700; margin: 0.5rem 0 1rem 0; display: none;">
+                    パスワードが正しくありません
+                </p>
+                <div style="display: flex; gap: 0.8rem; margin-top: 1rem;">
+                    <button id="btn-cancel-dev-auth" class="btn"
+                        style="background: #94a3b8; color: white; font-size: 1.15rem; padding: 0.8rem;">
+                        戻る
+                    </button>
+                    <button id="btn-confirm-dev-auth" class="btn btn-start"
+                        style="font-size: 1.15rem; padding: 0.8rem;">
+                        解除する
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- チェックモード メニューモーダル -->
+    <div id="dev-menu-modal" class="modal-overlay">
+        <div class="modal-content dev-menu-content">
+            <div class="modal-header">
+                <h2>🛠 デバッグモード</h2>
+                <button id="btn-close-dev-menu" class="btn-close">&times;</button>
+            </div>
+            <div class="modal-body dev-menu-body">
+                <!-- 演出チェック -->
+                <div class="dev-section">
+                    <h3 class="dev-section-title">🎭 演出テスト</h3>
+                    <div class="dev-btn-grid">
+                        <button id="btn-test-avoid-overlay" class="dev-btn dev-btn-green">
+                            🎉 反省書回避成功オーバーレイ
+                        </button>
+                        <button id="btn-test-warning-modal" class="dev-btn dev-btn-yellow">
+                            ⚠️ 60分警告モーダル
+                        </button>
+                        <button id="btn-test-pwa-banner" class="dev-btn dev-btn-blue">
+                            📲 PWAライジングバナー表示
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 時間・データシミュレーション -->
+                <div class="dev-section">
+                    <h3 class="dev-section-title">⏱️ 時間・データ操作</h3>
+                    <div class="dev-btn-grid">
+                        <button id="btn-set-time-59" class="dev-btn">
+                            合計休憩を 59分 に変更
+                        </button>
+                        <button id="btn-set-time-60" class="dev-btn">
+                            合計休憩を 60分 に変更
+                        </button>
+                        <button id="btn-set-time-61" class="dev-btn">
+                            合計休憩を 61分 に変更
+                        </button>
+                        <button id="btn-inject-dummy-logs" class="dev-btn">
+                            📋 ダミー履歴データ注入
+                        </button>
+                    </div>
+                </div>
+
+                <!-- プッシュ通知即時テスト -->
+                <div class="dev-section">
+                    <h3 class="dev-section-title">🔔 プッシュ通知 即時送信テスト</h3>
+                    <div class="dev-btn-grid">
+                        <button id="btn-push-end" class="dev-btn dev-btn-blue">
+                            定刻終了通知
+                        </button>
+                        <button id="btn-push-5min" class="dev-btn dev-btn-blue">
+                            5分前通知
+                        </button>
+                        <button id="btn-push-10min-over" class="dev-btn dev-btn-blue">
+                            10分延長（押し忘れ防止）
+                        </button>
+                        <button id="btn-push-30min" class="dev-btn dev-btn-blue">
+                            30分経過通知
+                        </button>
+                        <button id="btn-push-45min" class="dev-btn dev-btn-blue">
+                            45分経過通知
+                        </button>
+                        <button id="btn-push-60min" class="dev-btn dev-btn-blue">
+                            1時間（60分）経過通知
+                        </button>
+                    </div>
+                </div>
+
+                <!-- システム・キャッシュ操作 -->
+                <div class="dev-section">
+                    <h3 class="dev-section-title">🔄 システム・データ操作</h3>
+                    <div class="dev-btn-grid" style="grid-template-columns: 1fr;">
+                        <button id="btn-clear-cache-reload" class="dev-btn dev-btn-danger">
+                            🗑️ キャッシュを全消去して再読み込み
+                        </button>
+                        <button id="btn-purge-all-data" class="dev-btn dev-btn-danger" style="margin-top: 0.3rem;">
+                            💥 全履歴・操作ログを完全初期化
+                        </button>
+                    </div>
+                    <p style="font-size: 0.8rem; color: #64748b; margin-top: 0.4rem; line-height: 1.4;">
+                        ※キャッシュクリアは表示更新用です。完全初期化は当日の休憩データや過去の削除記録（監査ログ）も含めすべて消去します。
+                    </p>
+                </div>
+
+                <div style="margin-top: 1.5rem;">
+                    <button id="btn-exit-dev-menu" class="btn"
+                        style="width: 100%; background: #64748b; color: white; font-size: 1.15rem; padding: 0.8rem;">
+                        デバッグ画面を閉じる
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ライジングPWAインストール誘導バナー -->
+    <div id="pwa-install-banner" class="pwa-rising-banner" aria-hidden="true">
+        <button id="btn-close-pwa-banner" class="pwa-banner-close" aria-label="閉じる">&times;</button>
+        <div class="pwa-banner-content">
+            <img src="apple-touch-icon.png" alt="休憩タイマー" class="pwa-banner-icon">
+            <div class="pwa-banner-text">
+                <div class="pwa-banner-title">休憩タイマー Pro</div>
+                <div class="pwa-banner-desc" id="pwa-banner-desc">ホーム画面に追加してアプリとして快適に！</div>
+            </div>
+        </div>
+
+        <!-- Android用アクション（ワンタップでインストールダイアログ起動） -->
+        <div id="pwa-android-action" class="pwa-banner-action" style="display: none;">
+            <button id="btn-pwa-install" class="pwa-btn-primary">
+                📲 ホーム画面に追加（インストール）
+            </button>
+            <button id="btn-pwa-dismiss-android" class="pwa-btn-secondary">後で</button>
+        </div>
+
+        <!-- iOS用アクション（バージョン別手順案内） -->
+        <div id="pwa-ios-action" class="pwa-banner-action" style="display: none; flex-direction: column;">
+            <div id="pwa-ios-content" class="pwa-ios-container">
+                <!-- JavaScriptでバージョンに応じた手順を動的生成 -->
+            </div>
+            <button id="btn-pwa-dismiss-ios" class="pwa-btn-secondary" style="width: 100%; margin-top: 0.2rem;">閉じる</button>
+        </div>
+
+        <!-- その他/共通PC等用アクション -->
+        <div id="pwa-fallback-action" class="pwa-banner-action" style="display: none;">
+            <button id="btn-pwa-install-fallback" class="pwa-btn-primary">
+                📲 アプリをインストール
+            </button>
+            <button id="btn-pwa-dismiss-fallback" class="pwa-btn-secondary">後で</button>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js').then(reg => {
+                    console.log('Service Worker registered:', reg);
+                }).catch(err => {
+                    console.log('Service Worker registration failed:', err);
+                });
+            });
+        }
+    </script>
+</body>
+
+</html>
