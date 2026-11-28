@@ -334,6 +334,36 @@ h1 {
     padding-top: 1.5rem;
 }
 
+.history-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.history-header .stat-label {
+    margin-bottom: 0;
+}
+
+.history-total {
+    font-size: 1.1rem;
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.history-total #total-minutes {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--text-main);
+    font-feature-settings: "tnum";
+    font-variant-numeric: tabular-nums;
+}
+
+.stat-value.achieved {
+    font-size: 2.8rem;
+    color: #10b981;
+}
+
 .log-list {
     display: flex;
     flex-direction: column;

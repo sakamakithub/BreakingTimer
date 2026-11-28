@@ -1,0 +1,178 @@
+/**
+ * Cloudflare Pages Functions
+ * OneSignal REST API 中継エンドポイント
+ * 
+ * フロントエンドに秘密鍵を露出させず、サーバー側（環境変数）から安全にOneSignalを呼び出す
+ */
+
+export async function onRequestPost(context) {
+    const { request, env } = context;
+    // Cloudflare Pagesの環境変数から取得
+    const apiKey = env.ONESIGNAL_REST_API_KEY;
+    const appId = env.ONESIGNAL_APP_ID || "c772b85b-cc1f-4933-a3ac-3b95bb4474e2";
+
+    if (!apiKey) {
+        return new Response(JSON.stringify({ 
+            error: "ONESIGNAL_REST_API_KEYが設定されていません。Cloudflare Pagesの環境変数を確認してください。" 
+        }), {
+            status: 500,
+            headers: { "Content-Type": "application/json; charset=utf-8" }
+        });
+    }
+
+    try {
+        const body = await request.json();
+        const { action } = body;
+
+        const baseHeaders = {
+            "Content-Type": "application/json; charset=utf-8",
+            "Authorization": `Basic ${apiKey}`
+        };
+
+        // 1. 休憩タイマーの予約通知
+        if (action === "schedule") {
+            const { subscriptionId, minutes } = body;
+            if (!subscriptionId) {
+                return new Response(JSON.stringify({ error: "subscriptionIdが必要です" }), { 
+                    status: 400,
+                    headers: { "Content-Type": "application/json; charset=utf-8" }
+                });
+            }
+
+            const scheduledIds = [];
+            const notificationsToSend = [];
+
+            if (minutes > 0) {
+                // 指定時間タイマー
+                notificationsToSend.push({
+                    app_id: appId,
+                    include_subscription_ids: [subscriptionId],
+                    contents: { en: "休憩終了です、タイムカードを切って終了ボタンを押してください。", ja: "休憩終了です、タイムカードを切って終了ボタンを押してください。" },
+                    headings: { en: "休憩終了", ja: "休憩終了" },
+                    send_after: new Date(Date.now() + minutes * 60000).toUTCString()
+                });
+
+                if (minutes > 5) {
+                    notificationsToSend.push({
+                        app_id: appId,
+                        include_subscription_ids: [subscriptionId],
+                        contents: { en: "休憩終了5分前です。戻る準備をしましょう。", ja: "休憩終了5分前です。戻る準備をしましょう。" },
+                        headings: { en: "休憩終了の5分前", ja: "休憩終了の5分前" },
+                        send_after: new Date(Date.now() + (minutes - 5) * 60000).toUTCString()
+                    });
+                }
+
+                notificationsToSend.push({
+                    app_id: appId,
+                    include_subscription_ids: [subscriptionId],
+                    contents: { en: "休憩予定時間から10分経過しました。休憩終了を押し忘れていませんか？", ja: "休憩予定時間から10分経過しました。休憩終了を押し忘れていませんか？" },
+                    headings: { en: "休憩終了の押し忘れ確認", ja: "休憩終了の押し忘れ確認" },
+                    send_after: new Date(Date.now() + (minutes + 10) * 60000).toUTCString()
+                });
+            } else {
+                // カウントアップタイマー
+                notificationsToSend.push({
+                    app_id: appId,
+                    include_subscription_ids: [subscriptionId],
+                    contents: { en: "休憩開始から30分が経過しました。", ja: "休憩開始から30分が経過しました。" },
+                    headings: { en: "休憩経過通知", ja: "休憩経過通知" },
+                    send_after: new Date(Date.now() + 30 * 60000).toUTCString()
+                });
+                notificationsToSend.push({
+                    app_id: appId,
+                    include_subscription_ids: [subscriptionId],
+                    contents: { en: "休憩開始から45分が経過しました。", ja: "休憩開始から45分が経過しました。" },
+                    headings: { en: "休憩経過通知", ja: "休憩経過通知" },
+                    send_after: new Date(Date.now() + 45 * 60000).toUTCString()
+                });
+                notificationsToSend.push({
+                    app_id: appId,
+                    include_subscription_ids: [subscriptionId],
+                    contents: { en: "休憩開始から1時間が経過しました。", ja: "休憩開始から1時間が経過しました。" },
+                    headings: { en: "休憩経過通知", ja: "休憩経過通知" },
+                    send_after: new Date(Date.now() + 60 * 60000).toUTCString()
+                });
+            }
+
+            for (const payload of notificationsToSend) {
+                try {
+                    const res = await fetch("https://onesignal.com/api/v1/notifications", {
+                        method: "POST",
+                        headers: baseHeaders,
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await res.json();
+                    if (data && data.id) {
+                        scheduledIds.push(data.id);
+                    }
+                } catch (err) {
+                    console.error("予約通知送信エラー:", err);
+                }
+            }
+
+            return new Response(JSON.stringify({ success: true, scheduledIds }), {
+                headers: { "Content-Type": "application/json; charset=utf-8" }
+            });
+        }
+
+        // 2. 予約済み通知のキャンセル
+        if (action === "cancel") {
+            const { notificationIds } = body;
+            if (Array.isArray(notificationIds)) {
+                for (const id of notificationIds) {
+                    try {
+                        await fetch(`https://onesignal.com/api/v1/notifications/${id}?app_id=${appId}`, {
+                            method: "DELETE",
+                            headers: baseHeaders
+                        });
+                    } catch (e) {
+                        console.error("通知キャンセルエラー:", e);
+                    }
+                }
+            }
+            return new Response(JSON.stringify({ success: true }), {
+                headers: { "Content-Type": "application/json; charset=utf-8" }
+            });
+        }
+
+        // 3. テスト通知
+        if (action === "test") {
+            const { subscriptionId, headingsText, contentsText } = body;
+            if (!subscriptionId) {
+                return new Response(JSON.stringify({ error: "subscriptionIdが必要です" }), { 
+                    status: 400,
+                    headers: { "Content-Type": "application/json; charset=utf-8" }
+                });
+            }
+
+            const payload = {
+                app_id: appId,
+                include_subscription_ids: [subscriptionId],
+                headings: { en: headingsText || "🔔 通知テスト", ja: headingsText || "🔔 通知テスト" },
+                contents: { en: contentsText || "これはテスト通知です！正常に通信できています。", ja: contentsText || "これはテスト通知です！正常に通信できています。" }
+            };
+
+            const res = await fetch("https://onesignal.com/api/v1/notifications", {
+                method: "POST",
+                headers: baseHeaders,
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+
+            return new Response(JSON.stringify({ success: res.ok, data }), {
+                status: res.status,
+                headers: { "Content-Type": "application/json; charset=utf-8" }
+            });
+        }
+
+        return new Response(JSON.stringify({ error: "不明なアクションです" }), { 
+            status: 400,
+            headers: { "Content-Type": "application/json; charset=utf-8" }
+        });
+    } catch (err) {
+        return new Response(JSON.stringify({ error: err.message }), { 
+            status: 500,
+            headers: { "Content-Type": "application/json; charset=utf-8" }
+        });
+    }
+}

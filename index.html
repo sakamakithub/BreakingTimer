@@ -77,8 +77,8 @@
                     </div>
                 </div>
                 <div class="stat-item">
-                    <span class="stat-label">本日の合計</span>
-                    <div class="stat-value"><span id="total-minutes">0</span><span class="stat-unit">分</span></div>
+                    <span class="stat-label">残り休憩時間</span>
+                    <div class="stat-value"><span id="remaining-minutes">60</span><span class="stat-unit" id="remaining-unit">分</span></div>
                 </div>
             </div>
 
@@ -102,7 +102,10 @@
             </div>
 
             <div class="history-section">
-                <h3 class="stat-label">本日の休憩履歴</h3>
+                <div class="history-header">
+                    <h3 class="stat-label">本日の休憩履歴</h3>
+                    <div class="history-total">本日合計: <span id="total-minutes">0</span><span class="stat-unit">分</span></div>
+                </div>
                 <div id="log-list" class="log-list">
                     <!-- JavaScriptで動的に生成 -->
                 </div>

@@ -37,6 +37,8 @@ const el = {
     currentTimer: document.getElementById('current-timer'),
     timerLabel: document.getElementById('timer-label'),
     totalMinutes: document.getElementById('total-minutes'),
+    remainingMinutes: document.getElementById('remaining-minutes'),
+    remainingUnit: document.getElementById('remaining-unit'),
     btnStart: document.getElementById('btn-start'),
     btnEnd: document.getElementById('btn-end'),
     currentDate: document.getElementById('current-date'),
@@ -488,17 +490,16 @@ async function sendDevImmediatePush(headingsText, contentsText) {
             }
 
             const payload = {
-                app_id: ONESIGNAL_APP_ID,
-                include_subscription_ids: [subscriptionId],
-                headings: { en: headingsText, ja: headingsText },
-                contents: { en: contentsText, ja: contentsText }
+                action: "test",
+                subscriptionId: subscriptionId,
+                headingsText: headingsText,
+                contentsText: contentsText
             };
 
-            const res = await fetch("https://onesignal.com/api/v1/notifications", {
+            const res = await fetch("/api/notify", {
                 method: "POST",
                 headers: {
-                    "Content-Type": "application/json; charset=utf-8",
-                    "Authorization": `Basic ${ONESIGNAL_REST_API_KEY}`
+                    "Content-Type": "application/json; charset=utf-8"
                 },
                 body: JSON.stringify(payload)
             });
@@ -506,8 +507,8 @@ async function sendDevImmediatePush(headingsText, contentsText) {
             if (res.ok) {
                 alert(`【テスト通知送信完了】\n見出し: ${headingsText}\n内容: ${contentsText}`);
             } else {
-                const errText = await res.text();
-                console.error("送信エラー:", errText);
+                const errData = await res.json().catch(() => ({}));
+                console.error("送信エラー:", errData);
                 alert("送信エラーが発生しました。コンソールをご確認ください。");
             }
         } catch (e) {
@@ -837,6 +838,9 @@ function updateCurrentTimer() {
         el.currentTimer.textContent = formatDuration(elapsedSeconds);
         el.currentTimer.classList.remove('warning', 'overtime');
     }
+
+    // 計測中も残り休憩時間と本日合計をリアルタイム更新
+    updateTotals();
 }
 
 function updateDisplay() {
@@ -872,8 +876,44 @@ function updateDisplay() {
     updatePresetUI();
     renderLogs();
 
-    el.totalMinutes.textContent = Math.floor(state.totalSeconds / 60);
+    updateTotals();
     el.lastAction.textContent = state.lastAction || "前回の操作: なし";
+}
+
+// 当日合計と残り休憩時間の表示更新
+function updateTotals() {
+    let currentTotalSeconds = state.totalSeconds;
+    if (state.isBreak && state.startTime) {
+        const elapsedSeconds = Math.floor((Date.now() - state.startTime) / 1000);
+        currentTotalSeconds += elapsedSeconds;
+    }
+
+    const currentTotalMinutes = Math.floor(currentTotalSeconds / 60);
+    const remainingMinutes = 60 - currentTotalMinutes;
+
+    if (el.totalMinutes) {
+        el.totalMinutes.textContent = currentTotalMinutes;
+    }
+
+    if (el.remainingMinutes) {
+        if (remainingMinutes <= 0) {
+            el.remainingMinutes.textContent = "達成";
+            if (el.remainingMinutes.parentElement) {
+                el.remainingMinutes.parentElement.classList.add('achieved');
+            }
+            if (el.remainingUnit) {
+                el.remainingUnit.style.display = 'none';
+            }
+        } else {
+            el.remainingMinutes.textContent = remainingMinutes;
+            if (el.remainingMinutes.parentElement) {
+                el.remainingMinutes.parentElement.classList.remove('achieved');
+            }
+            if (el.remainingUnit) {
+                el.remainingUnit.style.display = 'inline';
+            }
+        }
+    }
 }
 
 // 時間設定ボックスのカスタム入力操作
@@ -1159,9 +1199,7 @@ function saveState() {
     localStorage.setItem('break_timer_v2_state', JSON.stringify(state));
 }
 
-// --- OneSignal Push Notification ---
-const ONESIGNAL_APP_ID = "c772b85b-cc1f-4933-a3ac-3b95bb4474e2";
-const ONESIGNAL_REST_API_KEY = "os_v2_app_y5zlqw6md5ethi5mhok3wrdu4is5tb3hypuubo4el4evmlxydfr2nrrqgddubokzhehg4svuf5i6rqkdshgjpcuwvbt6jjfvd6q2aby";
+// --- OneSignal Push Notification (Cloudflare Pages Functions 経由) ---
 
 async function scheduleNotifications(minutes) {
     return new Promise((resolve) => {
@@ -1174,88 +1212,25 @@ async function scheduleNotifications(minutes) {
                     return resolve([]);
                 }
 
-                const scheduledIds = [];
-                const baseHeaders = {
-                    "Content-Type": "application/json; charset=utf-8",
-                    "Authorization": `Basic ${ONESIGNAL_REST_API_KEY}`
-                };
+                const res = await fetch("/api/notify", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json; charset=utf-8"
+                    },
+                    body: JSON.stringify({
+                        action: "schedule",
+                        subscriptionId: subscriptionId,
+                        minutes: minutes
+                    })
+                });
 
-                const sendNotification = async (payload) => {
-                    try {
-                        const res = await fetch("https://onesignal.com/api/v1/notifications", {
-                            method: "POST",
-                            headers: baseHeaders,
-                            body: JSON.stringify(payload)
-                        });
-                        const data = await res.json();
-                        if (data && data.id) scheduledIds.push(data.id);
-                    } catch (err) {
-                        console.error("通知送信エラー:", err);
-                    }
-                };
-
-                if (minutes > 0) {
-                    // 時間指定がある場合
-                    // 1. 定刻通知
-                    await sendNotification({
-                        app_id: ONESIGNAL_APP_ID,
-                        include_subscription_ids: [subscriptionId],
-                        contents: { en: "休憩終了です、タイムカードを切って終了ボタンを押してください。", ja: "休憩終了です、タイムカードを切って終了ボタンを押してください。" },
-                        headings: { en: "休憩終了", ja: "休憩終了" },
-                        send_after: new Date(Date.now() + minutes * 60000).toUTCString()
-                    });
-
-                    // 2. 5分前通知（5分より長い場合）
-                    if (minutes > 5) {
-                        await sendNotification({
-                            app_id: ONESIGNAL_APP_ID,
-                            include_subscription_ids: [subscriptionId],
-                            contents: { en: "休憩終了5分前です。戻る準備をしましょう。", ja: "休憩終了5分前です。戻る準備をしましょう。" },
-                            headings: { en: "休憩終了の5分前", ja: "休憩終了の5分前" },
-                            send_after: new Date(Date.now() + (minutes - 5) * 60000).toUTCString()
-                        });
-                    }
-
-                    // 3. 10分延長（押し忘れ防止通知）
-                    await sendNotification({
-                        app_id: ONESIGNAL_APP_ID,
-                        include_subscription_ids: [subscriptionId],
-                        contents: { en: "休憩予定時間から10分経過しました。休憩終了を押し忘れていませんか？", ja: "休憩予定時間から10分経過しました。休憩終了を押し忘れていませんか？" },
-                        headings: { en: "休憩終了の押し忘れ確認", ja: "休憩終了の押し忘れ確認" },
-                        send_after: new Date(Date.now() + (minutes + 10) * 60000).toUTCString()
-                    });
+                const data = await res.json();
+                if (data && data.scheduledIds) {
+                    console.log("スケジュールされた通知ID:", data.scheduledIds);
+                    resolve(data.scheduledIds);
                 } else {
-                    // 時間指定がない場合（カウントアップ時）
-                    // 1. 30分経過通知
-                    await sendNotification({
-                        app_id: ONESIGNAL_APP_ID,
-                        include_subscription_ids: [subscriptionId],
-                        contents: { en: "休憩開始から30分が経過しました。", ja: "休憩開始から30分が経過しました。" },
-                        headings: { en: "休憩経過通知", ja: "休憩経過通知" },
-                        send_after: new Date(Date.now() + 30 * 60000).toUTCString()
-                    });
-
-                    // 2. 45分経過通知
-                    await sendNotification({
-                        app_id: ONESIGNAL_APP_ID,
-                        include_subscription_ids: [subscriptionId],
-                        contents: { en: "休憩開始から45分が経過しました。", ja: "休憩開始から45分が経過しました。" },
-                        headings: { en: "休憩経過通知", ja: "休憩経過通知" },
-                        send_after: new Date(Date.now() + 45 * 60000).toUTCString()
-                    });
-
-                    // 3. 1時間（60分）経過通知
-                    await sendNotification({
-                        app_id: ONESIGNAL_APP_ID,
-                        include_subscription_ids: [subscriptionId],
-                        contents: { en: "休憩開始から1時間が経過しました。", ja: "休憩開始から1時間が経過しました。" },
-                        headings: { en: "休憩経過通知", ja: "休憩経過通知" },
-                        send_after: new Date(Date.now() + 60 * 60000).toUTCString()
-                    });
+                    resolve([]);
                 }
-
-                console.log("スケジュールされた通知ID:", scheduledIds);
-                resolve(scheduledIds);
             } catch (e) {
                 console.error("通知の予約に失敗しました:", e);
                 resolve([]);
@@ -1266,19 +1241,21 @@ async function scheduleNotifications(minutes) {
 
 async function cancelNotifications(notificationIds) {
     if (!notificationIds || notificationIds.length === 0) return;
-    for (const id of notificationIds) {
-        try {
-            await fetch(`https://onesignal.com/api/v1/notifications/${id}?app_id=${ONESIGNAL_APP_ID}`, {
-                method: "DELETE",
-                headers: {
-                    "Authorization": `Basic ${ONESIGNAL_REST_API_KEY}`
-                }
-            });
-        } catch (e) {
-            console.error(`通知キャンセルに失敗しました (ID: ${id}):`, e);
-        }
+    try {
+        await fetch("/api/notify", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json; charset=utf-8"
+            },
+            body: JSON.stringify({
+                action: "cancel",
+                notificationIds: notificationIds
+            })
+        });
+        console.log("予約済み通知をすべてキャンセルしました");
+    } catch (e) {
+        console.error("通知キャンセルに失敗しました:", e);
     }
-    console.log("予約済み通知をすべてキャンセルしました");
 }
 
 async function handleTestNotification() {
@@ -1316,26 +1293,22 @@ async function handleTestNotification() {
                 return;
             }
 
-            const payload = {
-                app_id: ONESIGNAL_APP_ID,
-                include_subscription_ids: [subscriptionId],
-                contents: { en: "これはテスト通知です！正常に通信できています。", ja: "これはテスト通知です！正常に通信できています。" },
-                headings: { en: "🔔 通知テスト", ja: "🔔 通知テスト" }
-            };
-
-            const res = await fetch("https://onesignal.com/api/v1/notifications", {
+            const res = await fetch("/api/notify", {
                 method: "POST",
                 headers: {
-                    "Content-Type": "application/json; charset=utf-8",
-                    "Authorization": `Basic ${ONESIGNAL_REST_API_KEY}`
+                    "Content-Type": "application/json; charset=utf-8"
                 },
-                body: JSON.stringify(payload)
+                body: JSON.stringify({
+                    action: "test",
+                    subscriptionId: subscriptionId
+                })
             });
 
             if (res.ok) {
                 alert("テスト通知を射出しました！\n数秒以内に通知が届くか確認してください。");
             } else {
-                console.error(await res.text());
+                const err = await res.json().catch(() => ({}));
+                console.error("送信エラー:", err);
                 alert("送信エラーが発生しました。ネットワーク状態をご確認ください。");
             }
         } catch (e) {
