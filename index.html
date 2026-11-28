@@ -18,41 +18,49 @@
     <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="style.css">
     <!-- OneSignal Init -->
-    <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+    <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer onerror="window.__oneSignalScriptError = true;"></script>
     <script>
         window.OneSignalDeferred = window.OneSignalDeferred || [];
+        window.__oneSignalReady = false;
+        window.__oneSignalInitError = null;
         OneSignalDeferred.push(async function (OneSignal) {
-            await OneSignal.init({
-                appId: "c772b85b-cc1f-4933-a3ac-3b95bb4474e2",
-                allowLocalhostAsSecureOrigin: true,
-                promptOptions: {
-                    slidedown: {
-                        prompts: [{
-                            type: "push",
-                            autoPrompt: true,
-                            text: {
-                                actionMessage: "セットした時間の終了をバックグラウンドで通知するために、許可をお願いします。",
-                                acceptButton: "許可する",
-                                cancelButton: "後で"
-                            },
-                            delay: {
-                                pageViews: 1,
-                                timeDelay: 1
-                            }
-                        }]
-                    }
-                }
-            });
-
-            // 未許可かつ未ブロックの場合、手動でもSlidedownプロンプトの表示を試みる
             try {
-                if (OneSignal.Notifications && OneSignal.Notifications.permissionNative === "default") {
-                    if (OneSignal.Slidedown) {
-                        OneSignal.Slidedown.promptPush();
+                await OneSignal.init({
+                    appId: "c772b85b-cc1f-4933-a3ac-3b95bb4474e2",
+                    allowLocalhostAsSecureOrigin: true,
+                    promptOptions: {
+                        slidedown: {
+                            prompts: [{
+                                type: "push",
+                                autoPrompt: true,
+                                text: {
+                                    actionMessage: "セットした時間の終了をバックグラウンドで通知するために、許可をお願いします。",
+                                    acceptButton: "許可する",
+                                    cancelButton: "後で"
+                                },
+                                delay: {
+                                    pageViews: 1,
+                                    timeDelay: 1
+                                }
+                            }]
+                        }
                     }
+                });
+                window.__oneSignalReady = true;
+
+                // 未許可かつ未ブロックの場合、手動でもSlidedownプロンプトの表示を試みる
+                try {
+                    if (OneSignal.Notifications && OneSignal.Notifications.permissionNative === "default") {
+                        if (OneSignal.Slidedown) {
+                            OneSignal.Slidedown.promptPush();
+                        }
+                    }
+                } catch (err) {
+                    console.log("Slidedown auto trigger check:", err);
                 }
-            } catch (err) {
-                console.log("Slidedown auto trigger check:", err);
+            } catch (initErr) {
+                console.error("OneSignal init error:", initErr);
+                window.__oneSignalInitError = initErr?.message || String(initErr);
             }
         });
     </script>
