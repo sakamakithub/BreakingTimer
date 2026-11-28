@@ -1313,17 +1313,22 @@ async function handleTestNotification() {
                 return;
             }
 
+            const withTimeout = (promise, ms) => Promise.race([
+                promise,
+                new Promise((resolve) => setTimeout(() => resolve('timeout'), ms))
+            ]);
+
             // スライドダウンソフトプロンプト、またはブラウザ標準の許可を要求
             try {
                 if (OneSignal.Slidedown && permNative === 'default') {
-                    await OneSignal.Slidedown.promptPush({ force: true });
+                    await withTimeout(OneSignal.Slidedown.promptPush({ force: true }), 4000);
                 }
             } catch (pErr) {
                 console.warn("Slidedown prompt failed, trying native permission:", pErr);
             }
 
             if (OneSignal.Notifications && OneSignal.Notifications.permissionNative === "default") {
-                await OneSignal.Notifications.requestPermission();
+                await withTimeout(OneSignal.Notifications.requestPermission(), 4000);
             }
 
             // 購読IDの取得（反映まで待機）
