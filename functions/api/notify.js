@@ -8,8 +8,9 @@
 export async function onRequestPost(context) {
     const { request, env } = context;
     // Cloudflare Pagesの環境変数から取得
-    const apiKey = env.ONESIGNAL_REST_API_KEY;
-    const appId = env.ONESIGNAL_APP_ID || "c772b85b-cc1f-4933-a3ac-3b95bb4474e2";
+    const rawApiKey = env.ONESIGNAL_REST_API_KEY || "";
+    const apiKey = rawApiKey.trim();
+    const appId = (env.ONESIGNAL_APP_ID || "c772b85b-cc1f-4933-a3ac-3b95bb4474e2").trim();
 
     if (!apiKey) {
         return new Response(JSON.stringify({ 
@@ -24,10 +25,12 @@ export async function onRequestPost(context) {
         const body = await request.json();
         const { action } = body;
 
-        const authScheme = apiKey.startsWith("os_v2_app_") ? "Key" : "Basic";
+        // OneSignal v2 app keys: "Key os_v2_app_...", legacy keys: "Basic <key>"
+        // Bearer or Key also accepted
+        const authHeader = apiKey.startsWith("os_v2_app_") ? `Key ${apiKey}` : (apiKey.startsWith("Basic ") || apiKey.startsWith("Key ") ? apiKey : `Basic ${apiKey}`);
         const baseHeaders = {
             "Content-Type": "application/json; charset=utf-8",
-            "Authorization": `${authScheme} ${apiKey}`
+            "Authorization": authHeader
         };
 
         // 1. 休憩タイマーの予約通知
