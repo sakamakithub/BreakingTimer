@@ -24,9 +24,10 @@ export async function onRequestPost(context) {
         const body = await request.json();
         const { action } = body;
 
+        const authScheme = apiKey.startsWith("os_v2_app_") ? "Key" : "Basic";
         const baseHeaders = {
             "Content-Type": "application/json; charset=utf-8",
-            "Authorization": `Basic ${apiKey}`
+            "Authorization": `${authScheme} ${apiKey}`
         };
 
         // 1. 休憩タイマーの予約通知
