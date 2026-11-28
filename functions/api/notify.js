@@ -97,7 +97,7 @@ export async function onRequestPost(context) {
 
             for (const payload of notificationsToSend) {
                 try {
-                    const res = await fetch("https://onesignal.com/api/v1/notifications", {
+                    const res = await fetch("https://api.onesignal.com/notifications", {
                         method: "POST",
                         headers: baseHeaders,
                         body: JSON.stringify(payload)
@@ -122,7 +122,7 @@ export async function onRequestPost(context) {
             if (Array.isArray(notificationIds)) {
                 for (const id of notificationIds) {
                     try {
-                        await fetch(`https://onesignal.com/api/v1/notifications/${id}?app_id=${appId}`, {
+                        await fetch(`https://api.onesignal.com/notifications/${id}?app_id=${appId}`, {
                             method: "DELETE",
                             headers: baseHeaders
                         });
@@ -153,7 +153,7 @@ export async function onRequestPost(context) {
                 contents: { en: contentsText || "これはテスト通知です！正常に通信できています。", ja: contentsText || "これはテスト通知です！正常に通信できています。" }
             };
 
-            const res = await fetch("https://onesignal.com/api/v1/notifications", {
+            const res = await fetch("https://api.onesignal.com/notifications", {
                 method: "POST",
                 headers: baseHeaders,
                 body: JSON.stringify(payload)
