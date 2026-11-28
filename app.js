@@ -1268,18 +1268,54 @@ async function handleTestNotification() {
         return;
     }
 
-    // 2. プライベートブラウズまたは非対応環境のチェック
+    // 2. スクリプト読み込みエラー・初期化エラーの確認
+    if (window.__oneSignalScriptError) {
+        alert("【通信エラー】\nOneSignalのSDK（cdn.onesignal.com）が読み込めませんでした。\n広告ブロッカーやネットワーク制限をご確認ください。");
+        return;
+    }
+    if (window.__oneSignalInitError) {
+        alert("【OneSignal初期化エラー】\n" + window.__oneSignalInitError + "\n\n※OneSignal管理画面のサイトURLと現在のアクセスURL（" + location.origin + "）が一致しているかご確認ください。");
+        return;
+    }
+
+    // 3. プライベートブラウズまたは非対応環境のチェック
     if (!('Notification' in window) && !window.OneSignalDeferred) {
         alert("【通知機能が利用できません】\nお使いの環境ではプッシュ通知がサポートされていないか、プライベートブラウズ（シークレットモード）で開かれています。\n\n通常のブラウザで開き直してご利用ください。");
         return;
     }
 
+    // タイムアウト監視（OneSignalDeferredが反応しない場合に無反応を防ぐ）
+    let handled = false;
+    const timeoutId = setTimeout(() => {
+        if (!handled) {
+            alert("【応答タイムアウト】\nOneSignal SDKの初期化が完了していません。\n・現在のURL: " + location.origin + "\n・Notification対応: " + ('Notification' in window) + "\n・ServiceWorker状態: " + ('serviceWorker' in navigator) + "\n\nアプリを再起動するか、キャッシュを消去して再度お試しください。");
+        }
+    }, 3500);
+
     window.OneSignalDeferred = window.OneSignalDeferred || [];
     window.OneSignalDeferred.push(async function (OneSignal) {
+        handled = true;
+        clearTimeout(timeoutId);
         try {
+            if (window.__oneSignalInitError) {
+                alert("【OneSignal初期化エラー】\n" + window.__oneSignalInitError + "\n\nアクセスURL: " + location.origin);
+                return;
+            }
+
+            if (OneSignal.Notifications && typeof OneSignal.Notifications.isPushSupported === 'function' && !OneSignal.Notifications.isPushSupported()) {
+                alert("【非対応環境】\nこのブラウザまたはモードではWebプッシュ通知がサポートされていません。\n現在のURL: " + location.origin);
+                return;
+            }
+
+            const permNative = OneSignal.Notifications?.permissionNative || (typeof Notification !== 'undefined' ? Notification.permission : 'unknown');
+            if (permNative === 'denied') {
+                alert("【通知がブロックされています】\nブラウザまたは端末の設定で通知が「拒否」になっています。\n端末の「設定 ＞ 通知 ＞ 休憩タイマーPro（またはブラウザ）」から通知を許可してください。");
+                return;
+            }
+
             // スライドダウンソフトプロンプト、またはブラウザ標準の許可を要求
             try {
-                if (OneSignal.Slidedown) {
+                if (OneSignal.Slidedown && permNative === 'default') {
                     await OneSignal.Slidedown.promptPush({ force: true });
                 }
             } catch (pErr) {
@@ -1301,7 +1337,9 @@ async function handleTestNotification() {
             }
 
             if (!subscriptionId) {
-                alert("通知の許可が得られませんでした。\n・画面に表示される通知確認で「許可」を押してください\n・iPhoneの設定アプリ ＞ 通知 ＞ 休憩タイマーPro で通知が許可されているかご確認ください。");
+                const swRegs = ('serviceWorker' in navigator) ? await navigator.serviceWorker.getRegistrations() : [];
+                const swUrls = swRegs.map(r => r.active?.scriptURL || 'installing').join(', ');
+                alert("通知の購読IDが取得できませんでした。\n・通知状態: " + (OneSignal.Notifications?.permissionNative || 'unknown') + "\n・SW: " + (swUrls || 'なし') + "\n・URL: " + location.origin + "\n\n画面に表示される通知確認で「許可」を押してください。");
                 return;
             }
 
@@ -1324,7 +1362,7 @@ async function handleTestNotification() {
                 if (err.error && err.error.includes("ONESIGNAL_REST_API_KEY")) {
                     alert("【Cloudflare設定エラー】\nCloudflare Pagesの環境変数に「ONESIGNAL_REST_API_KEY」が設定されていません。\nCloudflareのダッシュボードで設定してください。");
                 } else {
-                    alert("送信エラーが発生しました: " + (err.error || res.statusText || "ネットワーク状態をご確認ください"));
+                    alert("送信エラー (" + res.status + "): " + JSON.stringify(err));
                 }
             }
         } catch (e) {
