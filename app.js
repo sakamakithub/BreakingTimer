@@ -1275,21 +1275,25 @@ async function handleTestNotification() {
     window.OneSignalDeferred = window.OneSignalDeferred || [];
     window.OneSignalDeferred.push(async function (OneSignal) {
         try {
-            // 許可を要求
-            await OneSignal.Notifications.requestPermission({ force: true });
+            // スライドダウンまたはブラウザ標準の許可を要求
+            if (OneSignal.Slidedown) {
+                await OneSignal.Slidedown.promptPush({ force: true });
+            } else if (OneSignal.Notifications) {
+                await OneSignal.Notifications.requestPermission();
+            }
 
             // 購読IDの取得（反映まで少し待機）
-            let subscriptionId = OneSignal.User.PushSubscription.id;
+            let subscriptionId = OneSignal.User?.PushSubscription?.id;
             if (!subscriptionId) {
-                for (let i = 0; i < 5; i++) {
-                    await new Promise(r => setTimeout(r, 600));
-                    subscriptionId = OneSignal.User.PushSubscription.id;
+                for (let i = 0; i < 6; i++) {
+                    await new Promise(r => setTimeout(r, 700));
+                    subscriptionId = OneSignal.User?.PushSubscription?.id;
                     if (subscriptionId) break;
                 }
             }
 
             if (!subscriptionId) {
-                alert("通知の許可が得られませんでした。\n・プライベートモードを解除してください\n・iPhoneの「設定 ＞ 通知 ＞ Safari」がオンになっているかご確認ください。");
+                alert("通知の許可が得られませんでした。\n・通知プロンプトで「許可」を押してください\n・ブラウザの設定で本サイトの通知がブロックされていないかご確認ください\n・プライベートモードを解除してください");
                 return;
             }
 
@@ -1309,7 +1313,11 @@ async function handleTestNotification() {
             } else {
                 const err = await res.json().catch(() => ({}));
                 console.error("送信エラー:", err);
-                alert("送信エラーが発生しました。ネットワーク状態をご確認ください。");
+                if (err.error && err.error.includes("ONESIGNAL_REST_API_KEY")) {
+                    alert("【Cloudflare設定エラー】\nCloudflare Pagesの環境変数に「ONESIGNAL_REST_API_KEY」が設定されていません。\nCloudflareのダッシュボードで設定してください。");
+                } else {
+                    alert("送信エラーが発生しました: " + (err.error || res.statusText || "ネットワーク状態をご確認ください"));
+                }
             }
         } catch (e) {
             console.error("テスト通知エラー:", e);
