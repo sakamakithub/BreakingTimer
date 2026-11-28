@@ -1,4 +1,6 @@
-const CACHE_NAME = 'break-timer-v2.04.15-cache';
+importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
+
+const CACHE_NAME = 'break-timer-v2.04.16-cache';
 const urlsToCache = [
     './',
     './index.html',
