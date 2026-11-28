@@ -1259,41 +1259,49 @@ async function cancelNotifications(notificationIds) {
 }
 
 async function handleTestNotification() {
-    // 1. プライベートブラウズまたは非対応環境のチェック
-    if (!('Notification' in window) || !('serviceWorker' in navigator)) {
-        alert("【通知機能が利用できません】\nお使いの環境ではプッシュ通知がサポートされていないか、プライベートブラウズ（シークレットモード）で開かれています。\n\n通常のSafariで開き直してご利用ください。");
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+
+    // 1. iPhoneかつSafariブラウザ単体で開いている場合
+    if (isIOS && !isStandalone) {
+        alert("【iPhoneをご利用の場合】\nAppleの仕様により、Safariのタブ内では通知を許可・受信することができません。\n\n画面下の共有ボタン（□↑）から「ホーム画面に追加」を行い、ホーム画面にできたアイコンからアプリを開いて通知テストをお試しください。");
         return;
     }
 
-    // 2. iPhoneかつブラウザ単体で開いている場合の案内
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
-    if (isIOS && !isStandalone) {
-        alert("【注意】iPhoneでは「ホーム画面に追加」してアプリとして起動しないとバックグラウンド通知が届きません。\n\n画面下の共有ボタン（□↑）から「ホーム画面に追加」して開き直してください。");
+    // 2. プライベートブラウズまたは非対応環境のチェック
+    if (!('Notification' in window) && !window.OneSignalDeferred) {
+        alert("【通知機能が利用できません】\nお使いの環境ではプッシュ通知がサポートされていないか、プライベートブラウズ（シークレットモード）で開かれています。\n\n通常のブラウザで開き直してご利用ください。");
+        return;
     }
 
     window.OneSignalDeferred = window.OneSignalDeferred || [];
     window.OneSignalDeferred.push(async function (OneSignal) {
         try {
-            // スライドダウンまたはブラウザ標準の許可を要求
-            if (OneSignal.Slidedown) {
-                await OneSignal.Slidedown.promptPush({ force: true });
-            } else if (OneSignal.Notifications) {
+            // スライドダウンソフトプロンプト、またはブラウザ標準の許可を要求
+            try {
+                if (OneSignal.Slidedown) {
+                    await OneSignal.Slidedown.promptPush({ force: true });
+                }
+            } catch (pErr) {
+                console.warn("Slidedown prompt failed, trying native permission:", pErr);
+            }
+
+            if (OneSignal.Notifications && OneSignal.Notifications.permissionNative === "default") {
                 await OneSignal.Notifications.requestPermission();
             }
 
-            // 購読IDの取得（反映まで少し待機）
+            // 購読IDの取得（反映まで待機）
             let subscriptionId = OneSignal.User?.PushSubscription?.id;
             if (!subscriptionId) {
-                for (let i = 0; i < 6; i++) {
-                    await new Promise(r => setTimeout(r, 700));
+                for (let i = 0; i < 8; i++) {
+                    await new Promise(r => setTimeout(r, 600));
                     subscriptionId = OneSignal.User?.PushSubscription?.id;
                     if (subscriptionId) break;
                 }
             }
 
             if (!subscriptionId) {
-                alert("通知の許可が得られませんでした。\n・通知プロンプトで「許可」を押してください\n・ブラウザの設定で本サイトの通知がブロックされていないかご確認ください\n・プライベートモードを解除してください");
+                alert("通知の許可が得られませんでした。\n・画面に表示される通知確認で「許可」を押してください\n・iPhoneの設定アプリ ＞ 通知 ＞ 休憩タイマーPro で通知が許可されているかご確認ください。");
                 return;
             }
 
@@ -1321,7 +1329,7 @@ async function handleTestNotification() {
             }
         } catch (e) {
             console.error("テスト通知エラー:", e);
-            alert("通知処理中にエラーが発生しました。プライベートブラウズを解除してお試しください。");
+            alert("通知処理中にエラーが発生しました: " + (e.message || e));
         }
     });
 }
