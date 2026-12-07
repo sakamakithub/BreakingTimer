@@ -98,20 +98,27 @@ export async function onRequestPost(context) {
                 });
             }
 
-            for (const payload of notificationsToSend) {
+            const results = await Promise.all(notificationsToSend.map(async (payload) => {
                 try {
                     const res = await fetch("https://api.onesignal.com/notifications", {
                         method: "POST",
                         headers: baseHeaders,
                         body: JSON.stringify(payload)
                     });
-                    const data = await res.json();
-                    if (data && data.id) {
-                        scheduledIds.push(data.id);
+                    const data = await res.json().catch(() => ({}));
+                    if (res.ok && data && data.id) {
+                        return data.id;
                     }
+                    console.error("予約通知送信失敗:", res.status, data);
+                    return null;
                 } catch (err) {
                     console.error("予約通知送信エラー:", err);
+                    return null;
                 }
+            }));
+
+            for (const id of results) {
+                if (id) scheduledIds.push(id);
             }
 
             return new Response(JSON.stringify({ success: true, scheduledIds }), {
@@ -122,19 +129,36 @@ export async function onRequestPost(context) {
         // 2. 予約済み通知のキャンセル
         if (action === "cancel") {
             const { notificationIds } = body;
+            const cancelledIds = [];
+            const failed = [];
+
             if (Array.isArray(notificationIds)) {
-                for (const id of notificationIds) {
+                const uniqueIds = [...new Set(notificationIds.filter(Boolean))];
+                await Promise.all(uniqueIds.map(async (id) => {
                     try {
-                        await fetch(`https://api.onesignal.com/notifications/${id}?app_id=${appId}`, {
+                        const res = await fetch(`https://api.onesignal.com/notifications/${encodeURIComponent(id)}?app_id=${encodeURIComponent(appId)}`, {
                             method: "DELETE",
                             headers: baseHeaders
                         });
+                        const data = await res.json().catch(() => ({}));
+                        if (res.ok) {
+                            cancelledIds.push(id);
+                        } else {
+                            console.error("通知キャンセル失敗:", id, res.status, data);
+                            failed.push({ id, status: res.status, error: data });
+                        }
                     } catch (e) {
-                        console.error("通知キャンセルエラー:", e);
+                        console.error("通知キャンセルエラー:", id, e);
+                        failed.push({ id, error: e.message });
                     }
-                }
+                }));
             }
-            return new Response(JSON.stringify({ success: true }), {
+
+            return new Response(JSON.stringify({
+                success: failed.length === 0,
+                cancelledIds,
+                failed
+            }), {
                 headers: { "Content-Type": "application/json; charset=utf-8" }
             });
         }

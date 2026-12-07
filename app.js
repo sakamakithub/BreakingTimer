@@ -588,18 +588,32 @@ function handlePurgeAllData() {
 function handleStart() {
     if (state.isBreak) return;
 
+    // 万一前回分の未キャンセル通知IDが残っていれば先にキャンセル
+    if (state.activeNotificationIds && state.activeNotificationIds.length > 0) {
+        const leftoverIds = [...state.activeNotificationIds];
+        state.activeNotificationIds = [];
+        cancelNotifications(leftoverIds);
+    }
+
     state.isBreak = true;
-    state.startTime = Date.now();
+    const sessionStartTime = Date.now();
+    state.startTime = sessionStartTime;
 
     const now = new Date();
     state.lastAction = `開始: ${formatTime(now)} ${state.presetMinutes > 0 ? `(${state.presetMinutes}分セット)` : ''}`;
 
     // プッシュ通知の予約（時間指定時は定刻・5分前・10分延長押し忘れ、時間未指定時は30分・45分・60分経過）
     scheduleNotifications(state.presetMinutes).then(ids => {
-        if (ids && ids.length > 0) {
-            state.activeNotificationIds = ids;
-            saveState(); // 予約ID保存のため上書き
+        if (!ids || ids.length === 0) return;
+
+        // 予約完了前に停止・リセット・別セッション開始されていた場合は即座にキャンセル
+        if (!state.isBreak || state.startTime !== sessionStartTime) {
+            cancelNotifications(ids);
+            return;
         }
+
+        state.activeNotificationIds = ids;
+        saveState(); // 予約ID保存のため上書き
     });
 
     saveState();
@@ -614,8 +628,9 @@ function handleEnd() {
 
     // 終了時は通知をすべてキャンセル
     if (state.activeNotificationIds && state.activeNotificationIds.length > 0) {
-        cancelNotifications(state.activeNotificationIds);
+        const idsToCancel = [...state.activeNotificationIds];
         state.activeNotificationIds = [];
+        cancelNotifications(idsToCancel);
     }
 
     const startAt = formatTime(new Date(state.startTime));
@@ -1172,11 +1187,15 @@ function loadState() {
                 if (parsed.logs && parsed.logs.length > 0) {
                     saveDayData(lastUpdateKey, parsed.totalSeconds || 0, parsed.logs);
                 }
+                if (parsed.activeNotificationIds && parsed.activeNotificationIds.length > 0) {
+                    cancelNotifications(parsed.activeNotificationIds);
+                }
                 state.logs = [];
                 state.totalSeconds = 0;
                 state.presetMinutes = 0;
                 state.isBreak = false;
                 state.startTime = null;
+                state.activeNotificationIds = [];
                 state.lastAction = "前日のデータを保存しました";
             } else {
                 state = { ...state, ...parsed };
@@ -1242,8 +1261,9 @@ async function scheduleNotifications(minutes) {
 async function cancelNotifications(notificationIds) {
     if (!notificationIds || notificationIds.length === 0) return;
     try {
-        await fetch("/api/notify", {
+        const res = await fetch("/api/notify", {
             method: "POST",
+            keepalive: true,
             headers: {
                 "Content-Type": "application/json; charset=utf-8"
             },
@@ -1252,7 +1272,12 @@ async function cancelNotifications(notificationIds) {
                 notificationIds: notificationIds
             })
         });
-        console.log("予約済み通知をすべてキャンセルしました");
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.success === false) {
+            console.warn("通知キャンセルに一部失敗しました:", data);
+        } else {
+            console.log("予約済み通知をすべてキャンセルしました:", data.cancelledIds || notificationIds);
+        }
     } catch (e) {
         console.error("通知キャンセルに失敗しました:", e);
     }
