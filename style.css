@@ -162,9 +162,10 @@ h1 {
 }
 
 .stat-value {
+    font-family: 'Roboto', 'LINE Seed JP', sans-serif;
     font-size: 3.8rem;
     font-weight: 800;
-    font-feature-settings: "tnum";
+    font-feature-settings: "tnum" 1;
     font-variant-numeric: tabular-nums;
     line-height: 1;
     white-space: nowrap;
@@ -178,7 +179,8 @@ h1 {
 
 /* 時計の秒・時刻部分 */
 .clock-time {
-    font-feature-settings: "tnum";
+    font-family: 'Roboto', 'LINE Seed JP', sans-serif;
+    font-feature-settings: "tnum" 1;
     font-variant-numeric: tabular-nums;
 }
 
@@ -220,7 +222,9 @@ h1 {
     border-radius: 8px;
     background: white;
     color: var(--text-main);
-    font-family: inherit;
+    font-family: 'Roboto', 'LINE Seed JP', sans-serif;
+    font-feature-settings: "tnum" 1;
+    font-variant-numeric: tabular-nums;
     outline: none;
 }
 
@@ -300,6 +304,9 @@ h1 {
 }
 
 .btn-preset {
+    font-family: 'Roboto', 'LINE Seed JP', sans-serif;
+    font-feature-settings: "tnum" 1;
+    font-variant-numeric: tabular-nums;
     background: white;
     border: 1px solid var(--border-color);
     border-radius: 8px;
@@ -350,10 +357,11 @@ h1 {
 }
 
 .history-total #total-minutes {
+    font-family: 'Roboto', 'LINE Seed JP', sans-serif;
     font-size: 1.35rem;
     font-weight: 800;
     color: var(--text-main);
-    font-feature-settings: "tnum";
+    font-feature-settings: "tnum" 1;
     font-variant-numeric: tabular-nums;
 }
 
@@ -391,10 +399,11 @@ h1 {
 }
 
 .log-item .log-time-range {
+    font-family: 'Roboto', 'LINE Seed JP', sans-serif;
     color: var(--text-main);
     font-weight: 700;
     font-size: 1.35rem;
-    font-feature-settings: "tnum";
+    font-feature-settings: "tnum" 1;
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.02em;
 }
