@@ -16,7 +16,7 @@
     <meta name="apple-mobile-web-app-title" content="休憩タイマーPro">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="style.css?v=2.04.21">
+    <link rel="stylesheet" href="style.css?v=2.04.22">
     <!-- OneSignal Init -->
     <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer onerror="window.__oneSignalScriptError = true;"></script>
     <script>
@@ -106,10 +106,10 @@
             <div class="preset-container">
                 <p class="stat-label" style="text-align: center; margin-bottom: 0.5rem;">タイマーセット</p>
                 <div class="preset-grid">
-                    <button class="btn-preset" data-minutes="15">15分</button>
-                    <button class="btn-preset" data-minutes="30">30分</button>
-                    <button class="btn-preset" data-minutes="45">45分</button>
-                    <button class="btn-preset" data-minutes="60">60分</button>
+                    <button class="btn-preset" data-minutes="15">15</button>
+                    <button class="btn-preset" data-minutes="30">30</button>
+                    <button class="btn-preset" data-minutes="45">45</button>
+                    <button class="btn-preset" data-minutes="60">60</button>
                 </div>
             </div>
 
@@ -134,7 +134,6 @@
 
 
             <footer>
-                <p id="last-action" class="subtitle">前回の操作: なし</p>
                 <button id="btn-reset" class="btn-reset-large">
                     本日分のリセット
                 </button>
@@ -645,7 +644,7 @@
         </div>
     </div>
 
-    <script src="app.js?v=2.04.21"></script>
+    <script src="app.js?v=2.04.22"></script>
     <script>
         // OneSignalSDKWorker.jsとのスコープ競合を防ぐため、旧sw.jsがあれば解除する
         if ('serviceWorker' in navigator) {

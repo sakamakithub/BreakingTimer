@@ -161,12 +161,8 @@ h1 {
     white-space: nowrap;
 }
 
-#last-action {
-    font-size: 1.45rem;
-}
-
 .stat-value {
-    font-size: 3.5rem;
+    font-size: 3.8rem;
     font-weight: 800;
     font-feature-settings: "tnum";
     font-variant-numeric: tabular-nums;
@@ -309,7 +305,7 @@ h1 {
     border-radius: 8px;
     padding: 0.75rem 0;
     color: var(--text-main);
-    font-size: 1.85rem;
+    font-size: 2.2rem;
     font-weight: 700;
     cursor: pointer;
     transition: all 0.2s;
@@ -370,6 +366,17 @@ h1 {
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
+}
+
+#log-list {
+    max-height: 168px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-right: 2px;
+}
+
+.log-item.log-item-active {
+    border-color: var(--accent-color);
 }
 
 .log-item {
@@ -470,7 +477,7 @@ footer {
 
 .btn-reset-large {
     width: 100%;
-    margin-top: 1rem;
+    margin-top: 0;
     background: #fee2e2;
     color: #ef4444;
     border: 1px solid #fecaca;
@@ -1258,11 +1265,15 @@ body.dark-mode .btn-rougan.active {
     }
 
     .stat-value {
-        font-size: 2.05rem;
+        font-size: 2.65rem;
+    }
+
+    .stat-value.achieved {
+        font-size: 2.2rem;
     }
 
     .stat-unit {
-        font-size: 1rem;
+        font-size: 1.1rem;
     }
 
     .controls {
@@ -1285,8 +1296,12 @@ body.dark-mode .btn-rougan.active {
     }
 
     .btn-preset {
-        font-size: 1.1rem;
-        padding: 0.55rem 0;
+        font-size: 1.75rem;
+        padding: 0.5rem 0;
+    }
+
+    #log-list {
+        max-height: 138px;
     }
 
     .log-item {
@@ -1324,11 +1339,15 @@ body.dark-mode .btn-rougan.active {
     }
 
     .stat-value {
-        font-size: 1.85rem;
+        font-size: 2.35rem;
+    }
+
+    .stat-value.achieved {
+        font-size: 2rem;
     }
 
     .stat-unit {
-        font-size: 0.95rem;
+        font-size: 1rem;
     }
 
     .controls {
@@ -1342,8 +1361,8 @@ body.dark-mode .btn-rougan.active {
     }
 
     .btn-preset {
-        font-size: 0.98rem;
-        padding: 0.5rem 0;
+        font-size: 1.55rem;
+        padding: 0.45rem 0;
     }
 }
 

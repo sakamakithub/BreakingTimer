@@ -701,9 +701,21 @@ function handleEnd() {
         cancelNotifications(idsToCancel);
     }
 
+    // 30秒未満の誤タップ停止は履歴に残さず状態だけ戻す
+    if (elapsedSeconds < 30) {
+        state.isBreak = false;
+        state.startTime = null;
+        state.presetMinutes = 0;
+        saveState();
+        updateDisplay();
+        return;
+    }
+
+    // 休憩ごとの端数が30秒未満なら切り捨て、30秒以上はそのまま加算
+    const countedSeconds = normalizeBreakSeconds(elapsedSeconds);
     const startAt = formatTime(new Date(state.startTime));
     const endAt = formatTime(new Date(now));
-    const minutes = Math.floor(elapsedSeconds / 60);
+    const minutes = Math.floor(countedSeconds / 60);
 
     // 履歴記録（00:00‐00:00（00分）形式用のデータ保持）
     const logEntry = {
@@ -711,14 +723,14 @@ function handleEnd() {
         startAt: startAt,
         endAt: endAt,
         preset: state.presetMinutes,
-        finalSeconds: elapsedSeconds,
-        finalDuration: formatDuration(elapsedSeconds),
+        finalSeconds: countedSeconds,
+        finalDuration: formatDuration(countedSeconds),
         minutes: minutes
     };
 
     // 時間の昇順で追加（古い順に上から下へ）
     state.logs.push(logEntry);
-    state.totalSeconds += elapsedSeconds;
+    state.totalSeconds += countedSeconds;
 
     // 日別履歴にも即時保存
     const todayKey = getDateKey(new Date());
@@ -971,7 +983,9 @@ function updateDisplay() {
     renderLogs();
 
     updateTotals();
-    el.lastAction.textContent = state.lastAction || "前回の操作: なし";
+    if (el.lastAction) {
+        el.lastAction.textContent = state.lastAction || "前回の操作: なし";
+    }
 }
 
 // 当日合計と残り休憩時間の表示更新
@@ -979,7 +993,7 @@ function updateTotals() {
     let currentTotalSeconds = state.totalSeconds;
     if (state.isBreak && state.startTime) {
         const elapsedSeconds = Math.floor((Date.now() - state.startTime) / 1000);
-        currentTotalSeconds += elapsedSeconds;
+        currentTotalSeconds += normalizeBreakSeconds(elapsedSeconds);
     }
 
     const currentTotalMinutes = Math.floor(currentTotalSeconds / 60);
@@ -1043,14 +1057,20 @@ function updatePresetUI() {
 }
 
 function renderLogs() {
-    renderLogListToElement(el.logList, state.logs, '本日の休憩データはありません', true);
+    const activeBreak = (state.isBreak && state.startTime)
+        ? { startAt: formatTime(new Date(state.startTime)), preset: state.presetMinutes }
+        : null;
+    renderLogListToElement(el.logList, state.logs, '本日の休憩データはありません', true, activeBreak);
+    if (el.logList && activeBreak) {
+        el.logList.scrollTop = el.logList.scrollHeight;
+    }
 }
 
-function renderLogListToElement(container, logs, emptyMessage, isInteractive = false) {
+function renderLogListToElement(container, logs, emptyMessage, isInteractive = false, activeBreak = null) {
     if (!container) return;
     container.innerHTML = '';
 
-    if (!logs || logs.length === 0) {
+    if ((!logs || logs.length === 0) && !activeBreak) {
         const empty = document.createElement('div');
         empty.className = 'empty-log';
         empty.textContent = emptyMessage || '休憩データはありません';
@@ -1081,6 +1101,17 @@ function renderLogListToElement(container, logs, emptyMessage, isInteractive = f
         `;
         container.appendChild(div);
     });
+
+    // 計測中の休憩を「11:00‐」形式で末尾に追加表示
+    if (activeBreak) {
+        const div = document.createElement('div');
+        div.className = 'log-item log-item-active';
+        div.innerHTML = `
+            <span class="log-time-range">${activeBreak.startAt}‐</span>
+            ${activeBreak.preset > 0 ? `<span class="log-preset-badge">セット${activeBreak.preset}分</span>` : ''}
+        `;
+        container.appendChild(div);
+    }
 }
 
 function renderHistoryForDate(selectedDateKey) {
@@ -1203,6 +1234,14 @@ function formatDuration(seconds) {
     const m = Math.floor(seconds / 60);
     const s = seconds % 60;
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+// 1回の休憩秒数を正規化（端数が30秒未満なら切り捨て、30秒以上はそのまま）
+function normalizeBreakSeconds(elapsedSeconds) {
+    if (!elapsedSeconds || elapsedSeconds < 30) return 0;
+    return (elapsedSeconds % 60) < 30
+        ? Math.floor(elapsedSeconds / 60) * 60
+        : elapsedSeconds;
 }
 
 // --- ハンバーガーメニュー（右スライドイン・ドロワー）制御 ---
