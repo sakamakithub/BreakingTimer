@@ -1,3 +1,10 @@
+// --- ユーザー設定（localStorage保存） ---
+const SETTINGS_STORAGE_KEY = 'break_timer_settings';
+let settings = {
+    shiftMode: 'day',       // 'day'（日勤: 0:00切替） | 'night'（夜勤: 昼12:00切替）
+    requiredMinutes: 60     // 45 | 60
+};
+
 // --- 状態管理 ---
 let state = {
     isBreak: false,
@@ -22,6 +29,16 @@ const el = {
     appTitle: document.getElementById('app-title'),
     timerView: document.getElementById('timer-view'),
     historyView: document.getElementById('history-view'),
+    btnMenuOpen: document.getElementById('btn-menu-open'),
+    btnMenuClose: document.getElementById('btn-menu-close'),
+    sideDrawerOverlay: document.getElementById('side-drawer-overlay'),
+    btnSettings: document.getElementById('btn-settings'),
+    settingsModal: document.getElementById('settings-modal'),
+    btnCloseSettings: document.getElementById('btn-close-settings'),
+    settingOptionBtns: document.querySelectorAll('.setting-option-btn'),
+    shiftModeHint: document.getElementById('shift-mode-hint'),
+    warningModalMessage: document.getElementById('warning-modal-message'),
+    avoidOverlayTitle: document.getElementById('avoid-overlay-title'),
     btnHistoryView: document.getElementById('btn-history-view'),
     btnBackToTimer: document.getElementById('btn-back-to-timer'),
     historyDatePicker: document.getElementById('history-date-picker'),
@@ -109,6 +126,7 @@ window.onload = () => {
 
     initTheme();
     initRouganMode();
+    initSettings();
     initPwaInstallBanner();
     loadState();
     updateDisplay();
@@ -143,15 +161,62 @@ window.onload = () => {
         };
     }
 
+    // ハンバーガーメニュー（右スライドイン・ドロワー）
+    if (el.btnMenuOpen) {
+        el.btnMenuOpen.onclick = openSideDrawer;
+    }
+    if (el.btnMenuClose) {
+        el.btnMenuClose.onclick = closeSideDrawer;
+    }
+    if (el.sideDrawerOverlay) {
+        el.sideDrawerOverlay.onclick = (e) => {
+            if (e.target === el.sideDrawerOverlay) closeSideDrawer();
+        };
+    }
+
+    // 設定モーダル
+    if (el.btnSettings) {
+        el.btnSettings.onclick = () => {
+            closeSideDrawer();
+            updateSettingsUI();
+            if (el.settingsModal) el.settingsModal.classList.add('active');
+        };
+    }
+    if (el.btnCloseSettings) {
+        el.btnCloseSettings.onclick = () => {
+            if (el.settingsModal) el.settingsModal.classList.remove('active');
+        };
+    }
+    if (el.settingsModal) {
+        el.settingsModal.onclick = (e) => {
+            if (e.target === el.settingsModal) el.settingsModal.classList.remove('active');
+        };
+    }
+    if (el.settingOptionBtns && el.settingOptionBtns.length > 0) {
+        el.settingOptionBtns.forEach(btn => {
+            btn.onclick = () => {
+                const key = btn.dataset.setting;
+                const rawValue = btn.dataset.value;
+                if (key === 'shiftMode') {
+                    settings.shiftMode = rawValue === 'night' ? 'night' : 'day';
+                } else if (key === 'requiredMinutes') {
+                    settings.requiredMinutes = parseInt(rawValue, 10) === 45 ? 45 : 60;
+                }
+                saveSettings();
+                updateSettingsUI();
+                updateDisplay();
+            };
+        });
+    }
+
     // 画面遷移（データ確認画面とタイマー画面）
     if (el.btnHistoryView && el.btnBackToTimer) {
         el.btnHistoryView.onclick = () => {
+            closeSideDrawer();
             el.timerView.style.display = 'none';
             el.historyView.style.display = 'flex';
             const todayKey = getDateKey(new Date());
-            if (!el.historyDatePicker.value) {
-                el.historyDatePicker.value = todayKey;
-            }
+            el.historyDatePicker.value = todayKey;
             renderHistoryForDate(el.historyDatePicker.value);
             renderAuditLogs();
         };
@@ -214,7 +279,10 @@ window.onload = () => {
     }
 
     // モーダル関連
-    el.btnGuide.onclick = () => el.guideModal.classList.add('active');
+    el.btnGuide.onclick = () => {
+        closeSideDrawer();
+        el.guideModal.classList.add('active');
+    };
     el.btnCloseModal.onclick = () => el.guideModal.classList.remove('active');
     el.guideModal.onclick = (e) => {
         if (e.target === el.guideModal) el.guideModal.classList.remove('active');
@@ -665,12 +733,23 @@ function handleEnd() {
     saveState();
     updateDisplay();
 
-    // 判定：61分以上で反省書回避成功、60分ジャスト〜61分未満で警告
-    if (state.totalSeconds >= 3660) {
+    // 判定：必要休憩時間+1分以上で反省書回避成功、必要休憩時間ジャスト〜+1分未満で警告
+    const requiredMinutes = settings.requiredMinutes || 60;
+    const requiredSeconds = requiredMinutes * 60;
+    const safeSeconds = requiredSeconds + 60;
+
+    if (state.totalSeconds >= safeSeconds) {
+        if (el.avoidOverlayTitle) {
+            const label = requiredMinutes === 60 ? '1時間' : `${requiredMinutes}分`;
+            el.avoidOverlayTitle.innerHTML = `本日の休憩時間が<br>${label}を突破しました！`;
+        }
         if (el.avoidWarningOverlay) {
             el.avoidWarningOverlay.classList.add('active');
         }
-    } else if (state.totalSeconds >= 3600 && state.totalSeconds < 3660) {
+    } else if (state.totalSeconds >= requiredSeconds && state.totalSeconds < safeSeconds) {
+        if (el.warningModalMessage) {
+            el.warningModalMessage.textContent = `合計時間が${requiredMinutes}分ピッタリです、ターミナルの時計との誤差により休憩不足になる可能性があります。ご注意ください。`;
+        }
         if (el.warningModal) {
             el.warningModal.classList.add('active');
         }
@@ -904,7 +983,8 @@ function updateTotals() {
     }
 
     const currentTotalMinutes = Math.floor(currentTotalSeconds / 60);
-    const remainingMinutes = 60 - currentTotalMinutes;
+    const requiredMinutes = settings.requiredMinutes || 60;
+    const remainingMinutes = requiredMinutes - currentTotalMinutes;
 
     if (el.totalMinutes) {
         el.totalMinutes.textContent = currentTotalMinutes;
@@ -1125,9 +1205,73 @@ function formatDuration(seconds) {
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-// 日付キー生成 (YYYY-MM-DD)
+// --- ハンバーガーメニュー（右スライドイン・ドロワー）制御 ---
+function openSideDrawer() {
+    if (el.sideDrawerOverlay) {
+        el.sideDrawerOverlay.classList.add('active');
+        el.sideDrawerOverlay.setAttribute('aria-hidden', 'false');
+    }
+    if (el.btnMenuOpen) {
+        el.btnMenuOpen.setAttribute('aria-expanded', 'true');
+    }
+}
+
+function closeSideDrawer() {
+    if (el.sideDrawerOverlay) {
+        el.sideDrawerOverlay.classList.remove('active');
+        el.sideDrawerOverlay.setAttribute('aria-hidden', 'true');
+    }
+    if (el.btnMenuOpen) {
+        el.btnMenuOpen.setAttribute('aria-expanded', 'false');
+    }
+}
+
+// --- ユーザー設定（勤務モード・必要休憩時間） ---
+function initSettings() {
+    const saved = localStorage.getItem(SETTINGS_STORAGE_KEY);
+    if (saved) {
+        try {
+            const parsed = JSON.parse(saved);
+            if (parsed.shiftMode === 'day' || parsed.shiftMode === 'night') {
+                settings.shiftMode = parsed.shiftMode;
+            }
+            if (parsed.requiredMinutes === 45 || parsed.requiredMinutes === 60) {
+                settings.requiredMinutes = parsed.requiredMinutes;
+            }
+        } catch (e) {
+            console.error("Failed to parse settings", e);
+        }
+    }
+    updateSettingsUI();
+}
+
+function saveSettings() {
+    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+}
+
+function updateSettingsUI() {
+    if (el.settingOptionBtns && el.settingOptionBtns.length > 0) {
+        el.settingOptionBtns.forEach(btn => {
+            const key = btn.dataset.setting;
+            const val = btn.dataset.value;
+            const isActive = (key === 'shiftMode' && val === settings.shiftMode)
+                || (key === 'requiredMinutes' && Number(val) === settings.requiredMinutes);
+            btn.classList.toggle('active', isActive);
+        });
+    }
+    if (el.shiftModeHint) {
+        el.shiftModeHint.textContent = settings.shiftMode === 'night'
+            ? '昼12:00で日付を切り替えます（0時またぎ対応）'
+            : '0:00で日付を切り替えます';
+    }
+}
+
+// 日付キー生成 (YYYY-MM-DD) ※夜勤モード時は昼12:00を日付の区切りとする
 function getDateKey(date) {
-    const d = date instanceof Date ? date : new Date(date);
+    const d = date instanceof Date ? new Date(date.getTime()) : new Date(date);
+    if (settings.shiftMode === 'night' && d.getHours() < 12) {
+        d.setDate(d.getDate() - 1);
+    }
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');

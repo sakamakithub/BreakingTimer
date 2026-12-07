@@ -16,7 +16,7 @@
     <meta name="apple-mobile-web-app-title" content="休憩タイマーPro">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="style.css?v=2.04.17">
+    <link rel="stylesheet" href="style.css?v=2.04.21">
     <!-- OneSignal Init -->
     <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer onerror="window.__oneSignalScriptError = true;"></script>
     <script>
@@ -73,13 +73,10 @@
             <header>
                 <div class="header-title-row">
                     <h1 id="app-title">休憩タイマー<span class="pro-badge">PRO</span></h1>
-                </div>
-                <div class="header-btn-row">
-                    <button id="btn-guide" class="guide-trigger">
-                        <span>📖</span> 説明書
-                    </button>
-                    <button id="btn-history-view" class="guide-trigger">
-                        📊 過去のデータ
+                    <button id="btn-menu-open" class="hamburger-btn" aria-label="メニューを開く" aria-expanded="false">
+                        <span></span>
+                        <span></span>
+                        <span></span>
                     </button>
                 </div>
                 <div class="marquee-wrapper">
@@ -347,7 +344,7 @@
                 <h2 style="color: #ef4444; font-size: 1.6rem; text-align: center;">⚠️警告⚠️</h2>
             </div>
             <div class="modal-body" style="text-align: center; padding: 0.5rem 0 1rem 0;">
-                <p
+                <p id="warning-modal-message"
                     style="font-size: 1.3rem; font-weight: 700; line-height: 1.6; color: var(--text-main); margin-bottom: 1.5rem;">
                     合計時間が60分ピッタリです、ターミナルの時計との誤差により休憩不足になる可能性があります。ご注意ください。
                 </p>
@@ -416,7 +413,7 @@
         <div class="modal-content avoid-modal-content">
             <div class="avoid-banner">🎉 反省書回避成功！ 🎉</div>
             <div class="modal-body" style="text-align: center; padding: 1rem 0;">
-                <p
+                <p id="avoid-overlay-title"
                     style="font-size: 1.6rem; font-weight: 800; color: #10b981; margin-bottom: 0.8rem; line-height: 1.4;">
                     本日の休憩時間が<br>1時間を突破しました！
                 </p>
@@ -596,7 +593,59 @@
         </div>
     </div>
 
-    <script src="app.js?v=2.04.20"></script>
+    <!-- 右スライドイン・ハンバーガーメニュー -->
+    <div id="side-drawer-overlay" class="drawer-overlay" aria-hidden="true">
+        <nav id="side-drawer" class="drawer-panel" aria-label="メニュー">
+            <div class="drawer-header">
+                <h2>メニュー</h2>
+                <button id="btn-menu-close" class="btn-close" aria-label="メニューを閉じる">&times;</button>
+            </div>
+            <div class="drawer-menu-list">
+                <button id="btn-guide" class="drawer-menu-item">
+                    <span class="drawer-menu-icon">📖</span>
+                    <span>説明書</span>
+                </button>
+                <button id="btn-history-view" class="drawer-menu-item">
+                    <span class="drawer-menu-icon">📊</span>
+                    <span>過去データ</span>
+                </button>
+                <button id="btn-settings" class="drawer-menu-item">
+                    <span class="drawer-menu-icon">⚙️</span>
+                    <span>設定</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <!-- 設定モーダル -->
+    <div id="settings-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>⚙️ 設定</h2>
+                <button id="btn-close-settings" class="btn-close" aria-label="閉じる">&times;</button>
+            </div>
+            <div class="modal-body settings-body">
+                <div class="setting-group">
+                    <label class="setting-label">勤務モード</label>
+                    <div class="setting-toggle-group">
+                        <button type="button" class="setting-option-btn" data-setting="shiftMode" data-value="day">日勤</button>
+                        <button type="button" class="setting-option-btn" data-setting="shiftMode" data-value="night">夜勤</button>
+                    </div>
+                    <p class="setting-hint" id="shift-mode-hint">0:00で日付を切り替えます</p>
+                </div>
+                <div class="setting-group">
+                    <label class="setting-label">必要休憩時間</label>
+                    <div class="setting-toggle-group">
+                        <button type="button" class="setting-option-btn" data-setting="requiredMinutes" data-value="45">45分</button>
+                        <button type="button" class="setting-option-btn" data-setting="requiredMinutes" data-value="60">60分</button>
+                    </div>
+                    <p class="setting-hint">残り休憩時間と達成・警告の判定ラインに反映されます</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js?v=2.04.21"></script>
     <script>
         // OneSignalSDKWorker.jsとのスコープ競合を防ぐため、旧sw.jsがあれば解除する
         if ('serviceWorker' in navigator) {
