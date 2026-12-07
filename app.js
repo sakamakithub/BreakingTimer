@@ -35,6 +35,11 @@ const el = {
     btnSettings: document.getElementById('btn-settings'),
     settingsModal: document.getElementById('settings-modal'),
     btnCloseSettings: document.getElementById('btn-close-settings'),
+    btnOpenAppUpdate: document.getElementById('btn-open-app-update'),
+    appUpdateModal: document.getElementById('app-update-modal'),
+    btnCloseAppUpdate: document.getElementById('btn-close-app-update'),
+    btnCancelAppUpdate: document.getElementById('btn-cancel-app-update'),
+    btnExecuteAppUpdate: document.getElementById('btn-execute-app-update'),
     settingOptionBtns: document.querySelectorAll('.setting-option-btn'),
     shiftModeHint: document.getElementById('shift-mode-hint'),
     warningModalMessage: document.getElementById('warning-modal-message'),
@@ -190,6 +195,34 @@ window.onload = () => {
     if (el.settingsModal) {
         el.settingsModal.onclick = (e) => {
             if (e.target === el.settingsModal) el.settingsModal.classList.remove('active');
+        };
+    }
+
+    // アプリ更新確認モーダル（モーダル on モーダル）
+    const closeAppUpdateModal = () => {
+        if (el.appUpdateModal) el.appUpdateModal.classList.remove('active');
+    };
+    if (el.btnOpenAppUpdate) {
+        el.btnOpenAppUpdate.onclick = () => {
+            if (el.appUpdateModal) el.appUpdateModal.classList.add('active');
+        };
+    }
+    if (el.btnCloseAppUpdate) {
+        el.btnCloseAppUpdate.onclick = closeAppUpdateModal;
+    }
+    if (el.btnCancelAppUpdate) {
+        el.btnCancelAppUpdate.onclick = closeAppUpdateModal;
+    }
+    if (el.appUpdateModal) {
+        el.appUpdateModal.onclick = (e) => {
+            if (e.target === el.appUpdateModal) closeAppUpdateModal();
+        };
+    }
+    if (el.btnExecuteAppUpdate) {
+        el.btnExecuteAppUpdate.onclick = () => {
+            el.btnExecuteAppUpdate.disabled = true;
+            el.btnExecuteAppUpdate.textContent = '更新中...';
+            executeSuperReload();
         };
     }
     if (el.settingOptionBtns && el.settingOptionBtns.length > 0) {
@@ -586,14 +619,10 @@ async function sendDevImmediatePush(headingsText, contentsText) {
     });
 }
 
-// キャッシュを全消去して再読み込み
-async function handleClearCacheAndReload() {
-    if (!confirm("キャッシュを完全に消去して最新コードを再読み込みします。\n※休憩データや記録は消えません。実行しますか？")) {
-        return;
-    }
-
+// データを保持したままキャッシュ消去＆スーパーリロードを実行
+async function executeSuperReload() {
     try {
-        // 1. 全CacheStorageを削除
+        // 1. 全CacheStorageを削除（localStorageの休憩データや設定は保持）
         if ('caches' in window) {
             const cacheNames = await caches.keys();
             await Promise.all(cacheNames.map(name => caches.delete(name)));
@@ -616,6 +645,14 @@ async function handleClearCacheAndReload() {
         // エラー時も強制リロードを試みる
         window.location.href = window.location.pathname + '?nocache=' + Date.now();
     }
+}
+
+// キャッシュを全消去して再読み込み（開発者メニュー用）
+async function handleClearCacheAndReload() {
+    if (!confirm("キャッシュを完全に消去して最新コードを再読み込みします。\n※休憩データや記録は消えません。実行しますか？")) {
+        return;
+    }
+    await executeSuperReload();
 }
 
 // 全履歴情報・操作ログの完全初期化

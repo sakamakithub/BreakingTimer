@@ -16,7 +16,7 @@
     <meta name="apple-mobile-web-app-title" content="休憩タイマーPro">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="style.css?v=2.04.24">
+    <link rel="stylesheet" href="style.css?v=2.04.25">
     <!-- OneSignal Init -->
     <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer onerror="window.__oneSignalScriptError = true;"></script>
     <script>
@@ -139,7 +139,7 @@
                 </button>
             </footer>
             <p class="credits">Presented by サカつくシステムズ</p>
-            <p class="version-label">Ver.2.04.15</p>
+            <p class="version-label">Ver.2.04.25</p>
         </main>
 
         <!-- 履歴データ確認画面 -->
@@ -194,7 +194,7 @@
             </div>
 
             <p class="credits">Presented by サカつくシステムズ</p>
-            <p class="version-label">Ver.2.04.15</p>
+            <p class="version-label">Ver.2.04.25</p>
         </main>
     </div>
 
@@ -640,11 +640,39 @@
                     </div>
                     <p class="setting-hint">残り休憩時間と達成・警告の判定ラインに反映されます</p>
                 </div>
+                <div class="setting-group setting-group-divider">
+                    <button type="button" id="btn-open-app-update" class="setting-action-btn">アプリ更新</button>
+                </div>
             </div>
         </div>
     </div>
 
-    <script src="app.js?v=2.04.22"></script>
+    <!-- アプリ更新確認モーダル（モーダル on モーダル） -->
+    <div id="app-update-modal" class="modal-overlay modal-on-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>アプリ更新</h2>
+                <button id="btn-close-app-update" class="btn-close" aria-label="閉じる">&times;</button>
+            </div>
+            <div class="modal-body" style="text-align: center; padding: 0.5rem 0 1rem 0;">
+                <p class="app-update-message">
+                    データを保持したまま更新します。<br>新機能の追加時の更新もこちらのボタンで実施できます。
+                </p>
+                <div style="display: flex; gap: 0.8rem;">
+                    <button type="button" id="btn-cancel-app-update" class="btn"
+                        style="background: #94a3b8; color: white; font-size: 1.15rem; padding: 0.8rem;">
+                        戻る
+                    </button>
+                    <button type="button" id="btn-execute-app-update" class="btn btn-start"
+                        style="font-size: 1.15rem; padding: 0.8rem;">
+                        更新
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js?v=2.04.25"></script>
     <script>
         // OneSignalSDKWorker.jsとのスコープ競合を防ぐため、旧sw.jsがあれば解除する
         if ('serviceWorker' in navigator) {

@@ -1865,3 +1865,45 @@ body.dark-mode .setting-option-btn.active {
     border-color: var(--accent-color);
     color: #ffffff;
 }
+
+.setting-group-divider {
+    padding-top: 1rem;
+    border-top: 1px solid var(--border-color);
+}
+
+.setting-action-btn {
+    width: 100%;
+    padding: 0.9rem 1rem;
+    border-radius: 12px;
+    border: 1.5px solid var(--accent-color);
+    background: rgba(0, 153, 153, 0.1);
+    color: var(--accent-color);
+    font-size: 1.05rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.setting-action-btn:hover {
+    background: var(--accent-color);
+    color: #ffffff;
+}
+
+body.dark-mode .setting-action-btn {
+    background: #0d0d0d;
+    border-color: var(--accent-color);
+    color: var(--accent-color);
+}
+
+body.dark-mode .setting-action-btn:hover {
+    background: var(--accent-color);
+    color: #ffffff;
+}
+
+.app-update-message {
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.7;
+    color: var(--text-main);
+    margin-bottom: 1.5rem;
+}

@@ -1,11 +1,11 @@
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 
-const CACHE_NAME = 'break-timer-v2.04.24-cache';
+const CACHE_NAME = 'break-timer-v2.04.25-cache';
 const urlsToCache = [
     './',
     './index.html',
-    './style.css?v=2.04.24',
-    './app.js?v=2.04.22',
+    './style.css?v=2.04.25',
+    './app.js?v=2.04.25',
     './apple-touch-icon.png',
     './manifest.json'
 ];
