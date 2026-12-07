@@ -1222,16 +1222,23 @@ function renderAuditLogs() {
 }
 
 // --- テーマ設定（ダークモード切り替え） ---
-function initTheme() {
-    const savedTheme = localStorage.getItem('break_timer_theme');
-    if (savedTheme === 'dark') {
-        document.body.classList.add('dark-mode');
+function applyTheme(isDark) {
+    document.documentElement.classList.toggle('dark-mode', isDark);
+    document.body.classList.toggle('dark-mode', isDark);
+    const metaTheme = document.getElementById('meta-theme-color');
+    if (metaTheme) {
+        metaTheme.setAttribute('content', isDark ? '#0d0d0d' : '#f8fafc');
     }
 }
 
+function initTheme() {
+    const isDark = localStorage.getItem('break_timer_theme') === 'dark';
+    applyTheme(isDark);
+}
+
 function toggleDarkMode() {
-    document.body.classList.toggle('dark-mode');
-    const isDark = document.body.classList.contains('dark-mode');
+    const isDark = !document.body.classList.contains('dark-mode');
+    applyTheme(isDark);
     localStorage.setItem('break_timer_theme', isDark ? 'dark' : 'light');
 }
 

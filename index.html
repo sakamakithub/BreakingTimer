@@ -16,7 +16,25 @@
     <meta name="apple-mobile-web-app-title" content="休憩タイマーPro">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="style.css?v=2.04.25">
+    <meta name="theme-color" id="meta-theme-color" content="#f8fafc">
+    <style>
+        html.dark-mode,
+        html.dark-mode body {
+            background-color: #0d0d0d;
+            color: #f8fafc;
+            color-scheme: dark;
+        }
+    </style>
+    <script>
+        try {
+            if (localStorage.getItem('break_timer_theme') === 'dark') {
+                document.documentElement.classList.add('dark-mode');
+                var metaTheme = document.getElementById('meta-theme-color');
+                if (metaTheme) metaTheme.setAttribute('content', '#0d0d0d');
+            }
+        } catch (e) {}
+    </script>
+    <link rel="stylesheet" href="style.css?v=2.04.26">
     <!-- OneSignal Init -->
     <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer onerror="window.__oneSignalScriptError = true;"></script>
     <script>
@@ -67,6 +85,7 @@
 </head>
 
 <body>
+    <script>if (document.documentElement.classList.contains('dark-mode')) document.body.classList.add('dark-mode');</script>
     <div class="app-container">
         <!-- タイマーメイン画面 -->
         <main class="timer-card" id="timer-view">
@@ -139,7 +158,7 @@
                 </button>
             </footer>
             <p class="credits">Presented by サカつくシステムズ</p>
-            <p class="version-label">Ver.2.04.25</p>
+            <p class="version-label">Ver.2.04.26</p>
         </main>
 
         <!-- 履歴データ確認画面 -->
@@ -194,7 +213,7 @@
             </div>
 
             <p class="credits">Presented by サカつくシステムズ</p>
-            <p class="version-label">Ver.2.04.25</p>
+            <p class="version-label">Ver.2.04.26</p>
         </main>
     </div>
 
@@ -672,7 +691,7 @@
         </div>
     </div>
 
-    <script src="app.js?v=2.04.25"></script>
+    <script src="app.js?v=2.04.26"></script>
     <script>
         // OneSignalSDKWorker.jsとのスコープ競合を防ぐため、旧sw.jsがあれば解除する
         if ('serviceWorker' in navigator) {
