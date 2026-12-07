@@ -456,8 +456,8 @@ h1 {
 }
 
 body.dark-mode .edit-log-badge {
-    background: #1e293b;
-    border-color: #334155;
+    background: #1a1a1a;
+    border-color: #2e2e2e;
     color: #f8fafc;
 }
 
@@ -650,37 +650,37 @@ footer {
 
 /* ダークモード設定 */
 body.dark-mode {
-    --bg-color: #0f172a;
-    --card-bg: #1e293b;
+    --bg-color: #0d0d0d;
+    --card-bg: #1a1a1a;
     --text-main: #f8fafc;
     --text-muted: #94a3b8;
-    --border-color: #334155;
+    --border-color: #2e2e2e;
     color-scheme: dark;
 }
 
 body.dark-mode .timer-setting-item.editable:hover {
-    background: #1e293b;
+    background: #1a1a1a;
 }
 
 body.dark-mode .input-custom-minutes {
-    background: #0f172a;
+    background: #0d0d0d;
     color: #f8fafc;
     border-color: var(--accent-color);
 }
 
 body.dark-mode .stat-item,
 body.dark-mode .date-select-container {
-    background: #0f172a;
+    background: #0d0d0d;
 }
 
 body.dark-mode .btn-preset {
-    background: #1e293b;
+    background: #1a1a1a;
     color: #f8fafc;
-    border-color: #334155;
+    border-color: #2e2e2e;
 }
 
 body.dark-mode .btn-preset:hover:not(:disabled) {
-    background: #334155;
+    background: #2e2e2e;
 }
 
 body.dark-mode .btn-preset.active {
@@ -690,8 +690,8 @@ body.dark-mode .btn-preset.active {
 }
 
 body.dark-mode .log-item {
-    background: #0f172a;
-    border-color: #334155;
+    background: #0d0d0d;
+    border-color: #2e2e2e;
 }
 
 body.dark-mode .log-item .log-time-range {
@@ -699,14 +699,14 @@ body.dark-mode .log-item .log-time-range {
 }
 
 body.dark-mode .log-item .log-preset-badge {
-    background: #334155;
+    background: #2e2e2e;
     color: #94a3b8;
 }
 
 body.dark-mode .history-date-input {
-    background: #0f172a;
+    background: #0d0d0d;
     color: #f8fafc;
-    border-color: #334155;
+    border-color: #2e2e2e;
     color-scheme: dark;
 }
 
@@ -739,7 +739,7 @@ body.dark-mode .btn-reset-large {
 }
 
 body.dark-mode .btn-test-notification {
-    background: #0f172a;
+    background: #0d0d0d;
     border-color: var(--accent-color);
     color: #38bdf8;
 }
@@ -750,12 +750,12 @@ body.dark-mode .btn-test-notification:hover {
 }
 
 body.dark-mode .btn-close {
-    background: #334155;
+    background: #2e2e2e;
     color: #94a3b8;
 }
 
 body.dark-mode .btn-close:hover {
-    background: #475569;
+    background: #404040;
     color: #ef4444;
 }
 
@@ -771,7 +771,7 @@ body.dark-mode .btn-close:hover {
 }
 
 body.dark-mode .log-item.clickable:hover {
-    background: #1e293b;
+    background: #1a1a1a;
     border-color: var(--accent-color);
 }
 
@@ -811,7 +811,7 @@ body.dark-mode .log-item.clickable:hover {
 }
 
 body.dark-mode .btn-delete-action {
-    background: #1e293b;
+    background: #1a1a1a;
     border-color: rgba(239, 68, 68, 0.4);
     color: #f87171;
 }
@@ -851,8 +851,8 @@ body.dark-mode .btn-delete-all {
 }
 
 body.dark-mode .audit-log-item {
-    background: #0f172a;
-    border-color: #334155;
+    background: #0d0d0d;
+    border-color: #2e2e2e;
     color: #94a3b8;
 }
 
@@ -1003,8 +1003,8 @@ body.dark-mode .pro-badge {
 }
 
 body.dark-mode .dev-btn {
-    background: #1e293b;
-    border-color: #334155;
+    background: #1a1a1a;
+    border-color: #2e2e2e;
     color: #e2e8f0;
 }
 
@@ -1122,8 +1122,8 @@ body.dark-mode .btn-android-trigger {
 }
 
 body.dark-mode .btn-rougan {
-    background: #1e293b;
-    border-color: #334155;
+    background: #1a1a1a;
+    border-color: #2e2e2e;
     color: #e2e8f0;
 }
 
@@ -1161,102 +1161,6 @@ body.dark-mode .btn-rougan.active {
 .rougan-mode .btn-test-notification {
     font-size: 1.15rem !important;
     padding: 0.85rem 1.4rem !important;
-}
-
-/* 開発秘話アコーディオン */
-.dev-story-container {
-    margin-top: 3.5rem;
-    margin-bottom: 1.5rem;
-    text-align: center;
-}
-
-.dev-story-summary {
-    display: inline-block;
-    font-size: 0.8rem;
-    color: var(--text-muted);
-    cursor: pointer;
-    user-select: none;
-    transition: all 0.2s ease;
-    padding: 0.4rem 0.8rem;
-    border-radius: 6px;
-    letter-spacing: 0.05em;
-    list-style: none;
-    /* デフォルトの三角マーカーを非表示 */
-}
-
-.dev-story-summary::-webkit-details-marker {
-    display: none;
-}
-
-.dev-story-summary:hover {
-    color: var(--primary-color);
-    text-decoration: underline;
-}
-
-.dev-story-details[open] .dev-story-summary {
-    color: var(--text-main);
-    font-weight: 700;
-    margin-bottom: 0.8rem;
-}
-
-.dev-story-content {
-    background: #f8fafc;
-    border: 1px solid var(--border-color);
-    border-radius: 10px;
-    padding: 1.2rem;
-    text-align: left;
-    font-size: 0.95rem;
-    line-height: 1.8;
-    color: var(--text-main);
-    animation: story-fade 0.3s ease;
-}
-
-body.dark-mode .dev-story-content {
-    background: #1e293b;
-    border-color: #334155;
-    color: #e2e8f0;
-}
-
-.dev-story-content p {
-    margin-bottom: 1rem;
-}
-
-.dev-story-content p:last-of-type {
-    margin-bottom: 0;
-}
-
-.dev-story-author {
-    text-align: right;
-    font-weight: 700;
-    color: var(--text-main);
-    margin-top: 1rem;
-    font-size: 1.05rem;
-}
-
-@keyframes story-fade {
-    from {
-        opacity: 0;
-        transform: translateY(-6px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-/* 老眼モード時も拡大 */
-.rougan-mode .dev-story-summary {
-    font-size: 1.1rem !important;
-}
-
-.rougan-mode .dev-story-content {
-    font-size: 1.25rem !important;
-    line-height: 1.9 !important;
-}
-
-.rougan-mode .dev-story-author {
-    font-size: 1.35rem !important;
 }
 
 /* レスポンシブ調整（スマートフォン・細長いアスペクト比対応） */
@@ -1494,8 +1398,8 @@ body.dark-mode .dev-story-content {
 
 /* ダークモード対応 */
 body.dark-mode .pwa-rising-banner {
-    background: rgba(30, 41, 59, 0.98);
-    border-color: #334155;
+    background: rgba(26, 26, 26, 0.98);
+    border-color: #2e2e2e;
     box-shadow: 0 -12px 36px rgba(0, 0, 0, 0.4);
 }
 
@@ -1599,7 +1503,7 @@ body.dark-mode .pwa-banner-close:hover {
 }
 
 body.dark-mode .pwa-btn-secondary {
-    background: #334155;
+    background: #2e2e2e;
     color: #cbd5e1;
 }
 
