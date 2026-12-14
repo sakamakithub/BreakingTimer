@@ -7,6 +7,19 @@
     <meta name="description" content="今日から反省書ともおさらば！年数枚の反省書を書いた坂巻が開発した休憩タイマーPro">
     <meta name="keywords" content="休憩不足はダメ、絶対！">
     <title>休憩タイマー Pro</title>
+    <!-- Google Analytics 4 (GA4) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-YLJRYS8V9T"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+
+        // PWA（スタンドアロン）起動か通常ブラウザ起動かを判定
+        var isPwa = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        gtag('config', 'G-YLJRYS8V9T', {
+            launch_mode: isPwa ? 'pwa' : 'browser'
+        });
+    </script>
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

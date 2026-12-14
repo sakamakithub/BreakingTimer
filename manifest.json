@@ -3,7 +3,7 @@
     "short_name": "休憩タイマー",
     "description": "あなたの休憩を管理するシンプルなタイマーアプリ",
     "id": "./",
-    "start_url": "./",
+    "start_url": "./?utm_source=pwa",
     "scope": "./",
     "display": "standalone",
     "background_color": "#ffffff",
