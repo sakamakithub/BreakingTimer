@@ -113,7 +113,7 @@ h1 {
 }
 
 .sub-marquee-track span {
-    font-size: 0.9rem;
+    font-size: 1.15rem;
     color: var(--text-muted);
     opacity: 0.85;
     font-weight: 500;
