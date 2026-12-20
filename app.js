@@ -707,8 +707,13 @@ function handleStart() {
     const now = new Date();
     state.lastAction = `開始: ${formatTime(now)} ${state.presetMinutes > 0 ? `(${state.presetMinutes}分セット)` : ''}`;
 
-    // プッシュ通知の予約（時間指定時は定刻・5分前・10分延長押し忘れ、時間未指定時は30分・45分・60分経過）
-    scheduleNotifications(state.presetMinutes).then(ids => {
+    // 合計休憩時間が法定＋1分（46分 or 61分）に達するまでの残り秒数を計算
+    const requiredMinutes = settings.requiredMinutes || 60;
+    const targetMinutes = requiredMinutes + 1;
+    const targetRemainingSeconds = Math.max(0, targetMinutes * 60 - state.totalSeconds);
+
+    // プッシュ通知の予約（時間指定時は定刻・5分前・10分延長押し忘れ、時間未指定時は30分・45分・60分経過 ＋ 合計法定＋1分達成）
+    scheduleNotifications(state.presetMinutes, targetRemainingSeconds, targetMinutes).then(ids => {
         if (!ids || ids.length === 0) return;
 
         // 予約完了前に停止・リセット・別セッション開始されていた場合は即座にキャンセル
@@ -1447,7 +1452,7 @@ function saveState() {
 
 // --- OneSignal Push Notification (Cloudflare Pages Functions 経由) ---
 
-async function scheduleNotifications(minutes) {
+async function scheduleNotifications(minutes, targetRemainingSeconds = 0, targetMinutes = 61) {
     return new Promise((resolve) => {
         window.OneSignalDeferred = window.OneSignalDeferred || [];
         window.OneSignalDeferred.push(async function (OneSignal) {
@@ -1466,7 +1471,9 @@ async function scheduleNotifications(minutes) {
                     body: JSON.stringify({
                         action: "schedule",
                         subscriptionId: subscriptionId,
-                        minutes: minutes
+                        minutes: minutes,
+                        targetRemainingSeconds: targetRemainingSeconds,
+                        targetMinutes: targetMinutes
                     })
                 });
 

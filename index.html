@@ -3,7 +3,8 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="description" content="今日から反省書ともおさらば！年数枚の反省書を書いた坂巻が開発した休憩タイマーPro">
     <meta name="keywords" content="休憩不足はダメ、絶対！">
     <title>休憩タイマー Pro</title>
@@ -11,7 +12,7 @@
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-YLJRYS8V9T"></script>
     <script>
         window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
+        function gtag() { dataLayer.push(arguments); }
         gtag('js', new Date());
 
         // PWA（スタンドアロン）起動か通常ブラウザ起動かを判定
@@ -23,7 +24,9 @@
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=LINE+Seed+JP:wght@400;700;800&family=Roboto:wght@500;700;800&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=LINE+Seed+JP:wght@400;700;800&family=Roboto:wght@500;700;800&display=swap"
+        rel="stylesheet">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="休憩タイマーPro">
@@ -45,11 +48,12 @@
                 var metaTheme = document.getElementById('meta-theme-color');
                 if (metaTheme) metaTheme.setAttribute('content', '#0d0d0d');
             }
-        } catch (e) {}
+        } catch (e) { }
     </script>
     <link rel="stylesheet" href="style.css?v=2.04.26">
     <!-- OneSignal Init -->
-    <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer onerror="window.__oneSignalScriptError = true;"></script>
+    <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer
+        onerror="window.__oneSignalScriptError = true;"></script>
     <script>
         window.OneSignalDeferred = window.OneSignalDeferred || [];
         window.__oneSignalReady = false;
@@ -113,7 +117,7 @@
                 </div>
                 <div class="marquee-wrapper">
                     <div class="sub-marquee-track">
-                        <span>おつかれさまです！休憩タイマーProが正式にリリースされました！</span>
+                        <span>終了5分前、休憩終了通知を受け取るにはホーム画面に追加が必要です。</span>
                     </div>
                 </div>
                 <p class="subtitle" id="current-date">--/-- (--) --:--</p>
@@ -131,7 +135,8 @@
                 </div>
                 <div class="stat-item">
                     <span class="stat-label">残り休憩時間</span>
-                    <div class="stat-value"><span id="remaining-minutes">60</span><span class="stat-unit" id="remaining-unit">分</span></div>
+                    <div class="stat-value"><span id="remaining-minutes">60</span><span class="stat-unit"
+                            id="remaining-unit">分</span></div>
                 </div>
             </div>
 
@@ -157,7 +162,8 @@
             <div class="history-section">
                 <div class="history-header">
                     <h3 class="stat-label">本日の休憩履歴</h3>
-                    <div class="history-total">本日合計: <span id="total-minutes">0</span><span class="stat-unit">分</span></div>
+                    <div class="history-total">本日合計: <span id="total-minutes">0</span><span class="stat-unit">分</span>
+                    </div>
                 </div>
                 <div id="log-list" class="log-list">
                     <!-- JavaScriptで動的に生成 -->
@@ -612,7 +618,8 @@
             <div id="pwa-ios-content" class="pwa-ios-container">
                 <!-- JavaScriptでバージョンに応じた手順を動的生成 -->
             </div>
-            <button id="btn-pwa-dismiss-ios" class="pwa-btn-secondary" style="width: 100%; margin-top: 0.2rem;">閉じる</button>
+            <button id="btn-pwa-dismiss-ios" class="pwa-btn-secondary"
+                style="width: 100%; margin-top: 0.2rem;">閉じる</button>
         </div>
 
         <!-- その他/共通PC等用アクション -->
@@ -659,16 +666,20 @@
                 <div class="setting-group">
                     <label class="setting-label">勤務モード</label>
                     <div class="setting-toggle-group">
-                        <button type="button" class="setting-option-btn" data-setting="shiftMode" data-value="day">日勤</button>
-                        <button type="button" class="setting-option-btn" data-setting="shiftMode" data-value="night">夜勤</button>
+                        <button type="button" class="setting-option-btn" data-setting="shiftMode"
+                            data-value="day">日勤</button>
+                        <button type="button" class="setting-option-btn" data-setting="shiftMode"
+                            data-value="night">夜勤</button>
                     </div>
                     <p class="setting-hint" id="shift-mode-hint">0:00で日付を切り替えます</p>
                 </div>
                 <div class="setting-group">
                     <label class="setting-label">必要休憩時間</label>
                     <div class="setting-toggle-group">
-                        <button type="button" class="setting-option-btn" data-setting="requiredMinutes" data-value="45">45分</button>
-                        <button type="button" class="setting-option-btn" data-setting="requiredMinutes" data-value="60">60分</button>
+                        <button type="button" class="setting-option-btn" data-setting="requiredMinutes"
+                            data-value="45">45分</button>
+                        <button type="button" class="setting-option-btn" data-setting="requiredMinutes"
+                            data-value="60">60分</button>
                     </div>
                     <p class="setting-hint">残り休憩時間と達成・警告の判定ラインに反映されます</p>
                 </div>

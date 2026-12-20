@@ -35,7 +35,7 @@ export async function onRequestPost(context) {
 
         // 1. 休憩タイマーの予約通知
         if (action === "schedule") {
-            const { subscriptionId, minutes } = body;
+            const { subscriptionId, minutes, targetRemainingSeconds, targetMinutes } = body;
             if (!subscriptionId) {
                 return new Response(JSON.stringify({ error: "subscriptionIdが必要です" }), { 
                     status: 400,
@@ -95,6 +95,19 @@ export async function onRequestPost(context) {
                     contents: { en: "休憩開始から1時間が経過しました。", ja: "休憩開始から1時間が経過しました。" },
                     headings: { en: "休憩経過通知", ja: "休憩経過通知" },
                     send_after: new Date(Date.now() + 60 * 60000).toUTCString()
+                });
+            }
+
+            // 合計休憩時間が法定＋1分（46分 or 61分）に達した時の通知
+            if (typeof targetRemainingSeconds === "number" && targetRemainingSeconds > 0) {
+                const goalMin = targetMinutes || 61;
+                const msg = `本日の合計休憩時間が${goalMin}分（法定＋1分）に達しました！`;
+                notificationsToSend.push({
+                    app_id: appId,
+                    include_subscription_ids: [subscriptionId],
+                    contents: { en: msg, ja: msg },
+                    headings: { en: "法定休憩＋1分達成", ja: "法定休憩＋1分達成" },
+                    send_after: new Date(Date.now() + targetRemainingSeconds * 1000).toUTCString()
                 });
             }
 
