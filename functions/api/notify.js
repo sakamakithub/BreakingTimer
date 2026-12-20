@@ -35,7 +35,8 @@ export async function onRequestPost(context) {
 
         // 1. 休憩タイマーの予約通知
         if (action === "schedule") {
-            const { subscriptionId, minutes, targetRemainingSeconds, targetMinutes } = body;
+            const { subscriptionId, minutes, targetRemainingSeconds, requiredMinutes, notificationSettings } = body;
+            const notifConfig = notificationSettings || {};
             if (!subscriptionId) {
                 return new Response(JSON.stringify({ error: "subscriptionIdが必要です" }), { 
                     status: 400,
@@ -48,15 +49,17 @@ export async function onRequestPost(context) {
 
             if (minutes > 0) {
                 // 指定時間タイマー
-                notificationsToSend.push({
-                    app_id: appId,
-                    include_subscription_ids: [subscriptionId],
-                    contents: { en: "休憩終了です、タイムカードを切って終了ボタンを押してください。", ja: "休憩終了です、タイムカードを切って終了ボタンを押してください。" },
-                    headings: { en: "休憩終了", ja: "休憩終了" },
-                    send_after: new Date(Date.now() + minutes * 60000).toUTCString()
-                });
+                if (notifConfig.exactEnd !== false) {
+                    notificationsToSend.push({
+                        app_id: appId,
+                        include_subscription_ids: [subscriptionId],
+                        contents: { en: "休憩終了です、タイムカードを切って終了ボタンを押してください。", ja: "休憩終了です、タイムカードを切って終了ボタンを押してください。" },
+                        headings: { en: "休憩終了", ja: "休憩終了" },
+                        send_after: new Date(Date.now() + minutes * 60000).toUTCString()
+                    });
+                }
 
-                if (minutes > 5) {
+                if (minutes > 5 && notifConfig.before5min !== false) {
                     notificationsToSend.push({
                         app_id: appId,
                         include_subscription_ids: [subscriptionId],
@@ -66,47 +69,55 @@ export async function onRequestPost(context) {
                     });
                 }
 
-                notificationsToSend.push({
-                    app_id: appId,
-                    include_subscription_ids: [subscriptionId],
-                    contents: { en: "休憩予定時間から10分経過しました。休憩終了を押し忘れていませんか？", ja: "休憩予定時間から10分経過しました。休憩終了を押し忘れていませんか？" },
-                    headings: { en: "休憩終了の押し忘れ確認", ja: "休憩終了の押し忘れ確認" },
-                    send_after: new Date(Date.now() + (minutes + 10) * 60000).toUTCString()
-                });
+                if (notifConfig.forgot10min !== false) {
+                    notificationsToSend.push({
+                        app_id: appId,
+                        include_subscription_ids: [subscriptionId],
+                        contents: { en: "休憩予定時間から10分経過しました。休憩終了を押し忘れていませんか？", ja: "休憩予定時間から10分経過しました。休憩終了を押し忘れていませんか？" },
+                        headings: { en: "休憩終了の押し忘れ確認", ja: "休憩終了の押し忘れ確認" },
+                        send_after: new Date(Date.now() + (minutes + 10) * 60000).toUTCString()
+                    });
+                }
             } else {
                 // カウントアップタイマー
-                notificationsToSend.push({
-                    app_id: appId,
-                    include_subscription_ids: [subscriptionId],
-                    contents: { en: "休憩開始から30分が経過しました。", ja: "休憩開始から30分が経過しました。" },
-                    headings: { en: "休憩経過通知", ja: "休憩経過通知" },
-                    send_after: new Date(Date.now() + 30 * 60000).toUTCString()
-                });
-                notificationsToSend.push({
-                    app_id: appId,
-                    include_subscription_ids: [subscriptionId],
-                    contents: { en: "休憩開始から45分が経過しました。", ja: "休憩開始から45分が経過しました。" },
-                    headings: { en: "休憩経過通知", ja: "休憩経過通知" },
-                    send_after: new Date(Date.now() + 45 * 60000).toUTCString()
-                });
-                notificationsToSend.push({
-                    app_id: appId,
-                    include_subscription_ids: [subscriptionId],
-                    contents: { en: "休憩開始から1時間が経過しました。", ja: "休憩開始から1時間が経過しました。" },
-                    headings: { en: "休憩経過通知", ja: "休憩経過通知" },
-                    send_after: new Date(Date.now() + 60 * 60000).toUTCString()
-                });
+                if (notifConfig.elapsed30min !== false) {
+                    notificationsToSend.push({
+                        app_id: appId,
+                        include_subscription_ids: [subscriptionId],
+                        contents: { en: "休憩開始から30分が経過しました。", ja: "休憩開始から30分が経過しました。" },
+                        headings: { en: "休憩経過通知", ja: "休憩経過通知" },
+                        send_after: new Date(Date.now() + 30 * 60000).toUTCString()
+                    });
+                }
+                if (notifConfig.elapsed45min === true) {
+                    notificationsToSend.push({
+                        app_id: appId,
+                        include_subscription_ids: [subscriptionId],
+                        contents: { en: "休憩開始から45分が経過しました。", ja: "休憩開始から45分が経過しました。" },
+                        headings: { en: "休憩経過通知", ja: "休憩経過通知" },
+                        send_after: new Date(Date.now() + 45 * 60000).toUTCString()
+                    });
+                }
+                if (notifConfig.elapsed60min === true) {
+                    notificationsToSend.push({
+                        app_id: appId,
+                        include_subscription_ids: [subscriptionId],
+                        contents: { en: "休憩開始から1時間が経過しました。", ja: "休憩開始から1時間が経過しました。" },
+                        headings: { en: "休憩経過通知", ja: "休憩経過通知" },
+                        send_after: new Date(Date.now() + 60 * 60000).toUTCString()
+                    });
+                }
             }
 
-            // 合計休憩時間が法定＋1分（46分 or 61分）に達した時の通知
-            if (typeof targetRemainingSeconds === "number" && targetRemainingSeconds > 0) {
-                const goalMin = targetMinutes || 61;
-                const msg = `本日の合計休憩時間が${goalMin}分（法定＋1分）に達しました！`;
+            // 合計休憩時間が法定（45分以上 / 60分以上）に達した時の通知
+            if (notifConfig.totalRequired !== false && typeof targetRemainingSeconds === "number" && targetRemainingSeconds > 0) {
+                const reqMin = requiredMinutes === 45 ? 45 : 60;
+                const msg = `本日の合計休憩時間が${reqMin}分以上になりました！`;
                 notificationsToSend.push({
                     app_id: appId,
                     include_subscription_ids: [subscriptionId],
                     contents: { en: msg, ja: msg },
-                    headings: { en: "法定休憩＋1分達成", ja: "法定休憩＋1分達成" },
+                    headings: { en: "法定休憩達成", ja: "法定休憩達成" },
                     send_after: new Date(Date.now() + targetRemainingSeconds * 1000).toUTCString()
                 });
             }

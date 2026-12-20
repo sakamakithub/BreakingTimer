@@ -117,7 +117,7 @@
                 </div>
                 <div class="marquee-wrapper">
                     <div class="sub-marquee-track">
-                        <span>終了5分前、休憩終了通知を受け取るにはホーム画面に追加が必要です。</span>
+                        <span>新機能！右上の設定から45分または60分経過通知ができるようになりました！終了5分前、休憩終了通知を受け取るにはホーム画面に追加が必要です。</span>
                     </div>
                 </div>
                 <p class="subtitle" id="current-date">--/-- (--) --:--</p>
@@ -682,6 +682,39 @@
                             data-value="60">60分</button>
                     </div>
                     <p class="setting-hint">残り休憩時間と達成・警告の判定ラインに反映されます</p>
+                </div>
+                <div class="setting-group">
+                    <label class="setting-label">通知設定</label>
+                    <div class="setting-checkbox-list">
+                        <label class="setting-checkbox-row">
+                            <input type="checkbox" class="setting-notify-checkbox" data-notify="before5min" checked>
+                            <span>終了5分前（時間指定時）</span>
+                        </label>
+                        <label class="setting-checkbox-row">
+                            <input type="checkbox" class="setting-notify-checkbox" data-notify="exactEnd" checked>
+                            <span>定刻終了（時間指定時）</span>
+                        </label>
+                        <label class="setting-checkbox-row">
+                            <input type="checkbox" class="setting-notify-checkbox" data-notify="forgot10min" checked>
+                            <span>止め忘れ警告・+10分（時間指定時）</span>
+                        </label>
+                        <label class="setting-checkbox-row">
+                            <input type="checkbox" class="setting-notify-checkbox" data-notify="elapsed30min" checked>
+                            <span>30分経過（カウントアップ時）</span>
+                        </label>
+                        <label class="setting-checkbox-row">
+                            <input type="checkbox" class="setting-notify-checkbox" data-notify="elapsed45min">
+                            <span>45分経過（カウントアップ時）</span>
+                        </label>
+                        <label class="setting-checkbox-row">
+                            <input type="checkbox" class="setting-notify-checkbox" data-notify="elapsed60min">
+                            <span>60分経過（カウントアップ時）</span>
+                        </label>
+                        <label class="setting-checkbox-row">
+                            <input type="checkbox" class="setting-notify-checkbox" data-notify="totalRequired" checked>
+                            <span>合計法定休憩時間達成（45分以上 / 60分以上）</span>
+                        </label>
+                    </div>
                 </div>
                 <div class="setting-group setting-group-divider">
                     <button type="button" id="btn-open-app-update" class="setting-action-btn">アプリ更新</button>

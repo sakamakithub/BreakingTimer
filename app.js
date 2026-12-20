@@ -2,7 +2,16 @@
 const SETTINGS_STORAGE_KEY = 'break_timer_settings';
 let settings = {
     shiftMode: 'day',       // 'day'（日勤: 0:00切替） | 'night'（夜勤: 昼12:00切替）
-    requiredMinutes: 60     // 45 | 60
+    requiredMinutes: 60,    // 45 | 60
+    notifications: {
+        before5min: true,    // 時間指定: 終了5分前
+        exactEnd: true,      // 時間指定: 定刻終了
+        forgot10min: true,   // 時間指定: 押し忘れ確認（+10分）
+        elapsed30min: true,  // カウントアップ: 30分経過
+        elapsed45min: false, // カウントアップ: 45分経過（初期オフ）
+        elapsed60min: false, // カウントアップ: 60分経過（初期オフ）
+        totalRequired: true  // 共通: 合計法定休憩時間達成（45分以上 / 60分以上）
+    }
 };
 
 // --- 状態管理 ---
@@ -712,8 +721,8 @@ function handleStart() {
     const targetMinutes = requiredMinutes + 1;
     const targetRemainingSeconds = Math.max(0, targetMinutes * 60 - state.totalSeconds);
 
-    // プッシュ通知の予約（時間指定時は定刻・5分前・10分延長押し忘れ、時間未指定時は30分・45分・60分経過 ＋ 合計法定＋1分達成）
-    scheduleNotifications(state.presetMinutes, targetRemainingSeconds, targetMinutes).then(ids => {
+    // プッシュ通知の予約（設定のオン／オフに応じて予約）
+    scheduleNotifications(state.presetMinutes, targetRemainingSeconds, requiredMinutes, settings.notifications).then(ids => {
         if (!ids || ids.length === 0) return;
 
         // 予約完了前に停止・リセット・別セッション開始されていた場合は即座にキャンセル
@@ -1326,10 +1335,27 @@ function initSettings() {
             if (parsed.requiredMinutes === 45 || parsed.requiredMinutes === 60) {
                 settings.requiredMinutes = parsed.requiredMinutes;
             }
+            if (parsed.notifications && typeof parsed.notifications === 'object') {
+                Object.keys(settings.notifications).forEach(key => {
+                    if (typeof parsed.notifications[key] === 'boolean') {
+                        settings.notifications[key] = parsed.notifications[key];
+                    }
+                });
+            }
         } catch (e) {
             console.error("Failed to parse settings", e);
         }
     }
+    // 通知チェックボックスのイベント登録
+    document.querySelectorAll('.setting-notify-checkbox').forEach(cb => {
+        cb.addEventListener('change', (e) => {
+            const key = e.target.dataset.notify;
+            if (key && key in settings.notifications) {
+                settings.notifications[key] = e.target.checked;
+                saveSettings();
+            }
+        });
+    });
     updateSettingsUI();
 }
 
@@ -1352,6 +1378,12 @@ function updateSettingsUI() {
             ? '昼12:00で日付を切り替えます（0時またぎ対応）'
             : '0:00で日付を切り替えます';
     }
+    document.querySelectorAll('.setting-notify-checkbox').forEach(cb => {
+        const key = cb.dataset.notify;
+        if (key && key in settings.notifications) {
+            cb.checked = settings.notifications[key];
+        }
+    });
 }
 
 // 日付キー生成 (YYYY-MM-DD) ※夜勤モード時は昼12:00を日付の区切りとする
@@ -1452,7 +1484,7 @@ function saveState() {
 
 // --- OneSignal Push Notification (Cloudflare Pages Functions 経由) ---
 
-async function scheduleNotifications(minutes, targetRemainingSeconds = 0, targetMinutes = 61) {
+async function scheduleNotifications(minutes, targetRemainingSeconds = 0, requiredMinutes = 60, notificationSettings = null) {
     return new Promise((resolve) => {
         window.OneSignalDeferred = window.OneSignalDeferred || [];
         window.OneSignalDeferred.push(async function (OneSignal) {
@@ -1473,7 +1505,8 @@ async function scheduleNotifications(minutes, targetRemainingSeconds = 0, target
                         subscriptionId: subscriptionId,
                         minutes: minutes,
                         targetRemainingSeconds: targetRemainingSeconds,
-                        targetMinutes: targetMinutes
+                        requiredMinutes: requiredMinutes,
+                        notificationSettings: notificationSettings || settings.notifications
                     })
                 });
 
